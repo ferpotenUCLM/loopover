@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La explosión combinatoria · Loopover</title>
+<meta name="description" content="Por qué la fuerza bruta deja de funcionar tan pronto.">
+<meta property="og:title" content="La explosión combinatoria · Loopover">
+<meta property="og:description" content="Por qué la fuerza bruta deja de funcionar tan pronto.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/06.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>La explosión combinatoria</h1>
+<p class="entrada">La anchura siempre encuentra la solución más corta. ¿Por qué no la usamos siempre?</p>
+
+<h2>Cuenta tableros</h2>
+<p>Desde un tablero puedes ir a 32. Desde cada uno de ellos, a otros 32. Estos son los tableros <strong>nuevos</strong> que aparecen en cada paso, contados uno a uno:</p>
+<section class="banco ancho">
+<div class="mandos izq"><div class="selector" role="radiogroup" aria-label="Escala">
+<label><input type="radio" name="escala" value="lineal" checked><span>Escala normal</span></label>
+<label><input type="radio" name="escala" value="log"><span>Escala logarítmica</span></label></div></div>
+<div id="niveles"></div>
+<p id="escala-texto" aria-live="polite"></p>
+</section>
+<p>En cada paso se multiplica casi por 32. No llega justo a 32 porque algunos tableros se alcanzan por varios caminos. A esto se le llama <strong>explosión combinatoria</strong>, y al 32, <strong>factor de ramificación</strong>.</p>
+
+<section class="banco ancho">
+<h2>Siéntelo en tu navegador</h2>
+<p>Elige a cuántos movimientos está el tablero y lanza una búsqueda en anchura de verdad, en tu ordenador.</p>
+<div class="mandos izq" id="lanzar"></div>
+<p class="estado-info" id="lanzar-info" aria-live="polite"></p>
+<div class="desplaza"><table><thead><tr><th>Distancia</th><th class="n">Expandidos</th><th class="n">Visitados</th><th class="n">Tiempo</th></tr></thead><tbody id="lanzados"><tr><td colspan="4">Todavía no has lanzado ninguna.</td></tr></tbody></table></div>
+<p>El de distancia 5 no está porque puede necesitar más memoria de la que tiene una pestaña. El programa Java lo resolvió en unos 17 segundos: expandió 526 041 tableros y visitó más de 16 millones.</p>
+</section>
+
+<section class="banco ancho">
+<h2>¿Y si la solución está más lejos?</h2>
+<label class="campo-f" style="max-width:32rem"><span>La solución está a <strong id="d-valor">6</strong> movimientos</span><input type="range" id="d" min="1" max="10" value="6"></label>
+<div class="cifras">
+<div class="cifra"><small>Tableros en ese paso</small><b id="d-n"></b></div>
+<div class="cifra"><small>A un millón por segundo</small><b id="d-t"></b></div>
+<div class="cifra"><small>Memoria, a 12 bytes por tablero</small><b id="d-m"></b></div>
+</div>
+<p id="d-nota" style="margin:0"></p>
+</section>
+
+<h2>La memoria se acaba antes que el tiempo</h2>
+<p>La anchura necesita recordar todos los tableros que ha visto. Doce bytes es lo mínimo que gasta la tabla del programa: 8 para el tablero y 4 para su coste. En la práctica gasta más, porque la tabla necesita huecos libres.</p>
+<div class="desplaza"><table>
+<thead><tr><th>Estrategia</th><th>¿Encuentra el camino más corto?</th><th>Problema</th></tr></thead>
+<tbody>
+<tr><td>Anchura</td><td>Sí</td><td>Guarda todo un nivel antes de pasar al siguiente</td></tr>
+<tr><td>Profundidad con límite</td><td>No</td><td>Puede dar vueltas lejos de la meta. Además, aquí también guarda los visitados</td></tr>
+<tr><td>Coste uniforme</td><td>Sí</td><td>El mismo que anchura, y algo peor: comprueba la meta más tarde</td></tr>
+</tbody></table></div>
+<p>Ninguna de las tres sabe si se está acercando. Buscan <strong>a ciegas</strong>. La solución será darles una pista, y es el tema del nivel 3.</p>
+
+<details class="fondo"><summary>Más a fondo: ¿cuál es el tablero más difícil?</summary><div>
+<p>En este proyecto no se ha calculado. Se puede acotar: con 8 movimientos hay como mucho 1 + 32 + 32² + … + 32⁸ ≈ 1,1 billones de tableros, y existen 10,4 billones. Así que alguno necesita <strong>al menos 9</strong>. Y se conoce uno que necesita 10: <code>15110004070814120305061301090210</code>.</p>
+<p>Al revés, 5 movimientos bastan para deshacer cualquiera, así que un tablero mezclado con <em>n</em> movimientos se resuelve en 5<em>n</em> como mucho.</p>
+</div></details>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>Consigues un ordenador 32 veces más rápido. ¿Cuántos movimientos más puedes explorar en el mismo tiempo?</legend>
+  <label data-porque="Cada movimiento de más multiplica el trabajo casi por 32."><input type="radio"> <span>32 más</span></label>
+  <label data-porque="Eso es lo malo de un crecimiento exponencial: la potencia no te salva."><input type="radio"> <span>Más o menos 1 más</span></label>
+  <label data-porque="El trabajo no crece en línea recta."><input type="radio"> <span>El doble</span></label>
+</fieldset>
+</main>
+</body>
+</html>

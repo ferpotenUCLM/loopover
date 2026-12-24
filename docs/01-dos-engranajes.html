@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dos engranajes a la vez · Loopover</title>
+<meta name="description" content="Cada movimiento gira una fila y una columna, y el orden importa.">
+<meta property="og:title" content="Dos engranajes a la vez · Loopover">
+<meta property="og:description" content="Cada movimiento gira una fila y una columna, y el orden importa.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/01.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Dos engranajes a la vez</h1>
+<p class="entrada">En el Loopover normal giras una fila o una columna. En este van enganchadas, y eso cambia el juego por completo.</p>
+
+<section class="banco ancho">
+<h2>Prueba: cambia el orden</h2>
+<p>Toca una casilla en el tablero de la izquierda. El de la derecha hace lo mismo, pero <strong>al revés</strong>: primero la columna y luego la fila.</p>
+<div class="dos arriba">
+<div><p class="prueba" style="text-align:center">El juego: fila y luego columna</p><div id="normal"></div></div>
+<div><p class="prueba" style="text-align:center">Al revés (no está permitido)</p><div id="reves"></div></div>
+</div>
+<p class="estado-info" id="diferencia" aria-live="polite">Todavía son iguales. Haz un movimiento.</p>
+<div class="mandos" style="margin-top:1rem"><button class="boton" id="igualar">Volver a empezar los dos</button></div>
+</section>
+
+<p>Los dos tableros dejan de coincidir. Hacer A y luego B no da lo mismo que hacer B y luego A. En matemáticas se dice que los giros <strong>no conmutan</strong>. Pasa también con los calcetines y los zapatos.</p>
+
+<h2>¿Cuántas fichas se mueven?</h2>
+<p>Una fila tiene 4 fichas y una columna otras 4. Suman 8, pero comprueba cuántas cambian de sitio de verdad:</p>
+
+<section class="banco ancho">
+<div class="dos">
+<div id="cuenta"></div>
+<div>
+<p class="prueba" id="cuenta-titulo">Toca cualquier casilla</p>
+<p id="cuenta-texto" aria-live="polite">Aquí verás el recorrido de las fichas.</p>
+<ol class="cola" id="ciclo"></ol>
+<label class="mandos izq"><input type="checkbox" id="lento" checked> <span>Verlo a cámara lenta</span></label>
+</div>
+</div>
+</section>
+
+<p>Siempre son <strong>7</strong>. La fila y la columna comparten la casilla donde se cruzan, y la ficha que llega ahí en el primer paso se mueve otra vez en el segundo. Esas 7 fichas forman una cadena: cada una ocupa el sitio de la siguiente y la última ocupa el de la primera. Se llama <strong>ciclo de longitud 7</strong>.</p>
+<div class="idea"><p><strong>Por qué es más difícil.</strong> Nunca puedes colocar una sola ficha. Cada movimiento descoloca otras seis.</p></div>
+
+<h2>En el código</h2>
+<p>La clase <code>Estado</code> hace exactamente esos dos pasos y en ese orden. El tablero va guardado en un número (<code>bitboard</code>) que verás en la lección 12. De momento quédate con las dos últimas llamadas:</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Estado.java#L171-L180">src/Estado.java, líneas 171 a 180</a></figcaption><pre><code>public Estado aplicar(int accion) {
+    validarAccion(accion);
+    int fila = accion &amp; MASCARA_FILA_ACCION;
+    int columna = (accion &amp; MASCARA_COLUMNA_ACCION) &gt;&gt;&gt; 2;
+    boolean positivo = (accion &amp; BIT_SIGNO_ACCION) != 0;
+
+    long trasFila = desplazarFila(bitboard, fila, positivo);
+    long trasColumna = desplazarColumna(trasFila, columna, positivo);
+    return new Estado(trasColumna);
+}</code></pre></figure>
+<p>Fíjate en que <code>desplazarColumna</code> recibe <code>trasFila</code>, no el tablero original. Pasarle <code>bitboard</code> es el error más típico de la tarea 1: compila, parece que funciona y da resultados incorrectos.</p>
+
+<details class="fondo"><summary>Más a fondo: composición de permutaciones</summary><div>
+<p>Un tablero es una <strong>permutación</strong> de 16 elementos. Girar una fila es un ciclo de longitud 4 y girar una columna, otro. Comparten una casilla. El producto de dos ciclos de longitud 4 con un solo elemento en común es un ciclo de longitud 4 + 4 − 1 = 7.</p>
+<p>Un ciclo de longitud 7 equivale a 6 intercambios, un número par. De ahí saldrá en la lección 07 que la mitad de los tableros no tiene solución.</p>
+</div></details>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>Haces <code>02+</code>. ¿Qué ficha se mueve dos veces?</legend>
+  <label data-porque="Esa se va a la columna 3 en el primer paso y la columna 2 ya no la toca."><input type="radio"> <span>La que estaba en la fila 0, columna 2</span></label>
+  <label data-porque="En el paso 1 llega a la columna 2, y en el paso 2 esa columna baja."><input type="radio"> <span>La que estaba en la fila 0, columna 1</span></label>
+  <label data-porque="Entonces se moverían 8 fichas, y son 7."><input type="radio"> <span>Ninguna</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>En <code>aplicar</code> escribes <code>desplazarColumna(bitboard, …)</code> en vez de <code>desplazarColumna(trasFila, …)</code>. ¿Qué ocurre?</legend>
+  <label data-porque="Los dos son &lt;code&gt;long&lt;/code&gt;, así que compila sin quejarse."><input type="radio"> <span>No compila</span></label>
+  <label data-porque="La columna gira sobre el tablero original y el primer paso no sirve de nada."><input type="radio"> <span>Se pierde el giro de la fila</span></label>
+  <label data-porque="Acabas de ver que el orden y el punto de partida importan."><input type="radio"> <span>Da igual, porque el resultado es el mismo</span></label>
+</fieldset>
+</main>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprobar los cálculos · Loopover</title>
+<meta name="description" content="Contrasta los cálculos de esta web con los del programa Java.">
+<meta property="og:title" content="Comprobar los cálculos · Loopover">
+<meta property="og:description" content="Contrasta los cálculos de esta web con los del programa Java.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/pruebas.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Comprobar los cálculos</h1>
+<p class="entrada">Esta web no ejecuta el programa Java: tiene su propio motor en JavaScript. Aquí se comprueba, en tu navegador, que los dos dan lo mismo.</p>
+<p class="estado-info" id="resumen" aria-live="polite">Comprobando…</p>
+<div class="mandos izq" style="margin-top:1rem"><button class="boton" id="larga">Comprobar también la tabla L (unos 10 s)</button></div>
+<div class="desplaza"><table><thead><tr><th>Prueba</th><th>Esperado</th><th>Obtenido</th><th></th></tr></thead><tbody id="filas"></tbody></table></div>
+</main>
+</body>
+</html>

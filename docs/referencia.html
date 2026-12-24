@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referencia · Loopover</title>
+<meta name="description" content="Glosario, fórmulas, estrategias, heurísticas y opciones del programa.">
+<meta property="og:title" content="Referencia · Loopover">
+<meta property="og:description" content="Glosario, fórmulas, estrategias, heurísticas y opciones del programa.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/curso.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Referencia</h1>
+<p class="entrada">Todo lo que se consulta más de una vez, en una página.</p>
+
+<h2>Las reglas</h2>
+<ul>
+<li>Tablero de 4 × 4 con 16 fichas, de la 00 a la 15, sin hueco y con los bordes conectados.</li>
+<li>La ficha <em>i</em> va en la casilla <em>i</em>: fila <em>i</em> / 4, columna <em>i</em> mod 4.</li>
+<li>Una acción es fila, columna y signo, como <code>02+</code>. Primero gira la fila (+ derecha, − izquierda) y después la columna (+ abajo, − arriba).</li>
+<li>Hay 32 acciones y todas cuestan 1.</li>
+</ul>
+
+<h2>Números que conviene saber</h2>
+<div class="desplaza"><table>
+<thead><tr><th>Dato</th><th>Valor</th><th>Lección</th></tr></thead>
+<tbody>
+<tr><td>Fichas que mueve una acción</td><td>7, en un solo ciclo</td><td><a href="01-dos-engranajes.html">01</a></td></tr>
+<tr><td>Movimientos para deshacer una acción</td><td>5</td><td><a href="02-sin-marcha-atras.html">02</a></td></tr>
+<tr><td>Veces que hay que repetir una acción para volver al principio</td><td>7</td><td><a href="02-sin-marcha-atras.html">02</a></td></tr>
+<tr><td>Tableros con solución</td><td>16!/2 = 10 461 394 944 000</td><td><a href="07-imposibles.html">07</a></td></tr>
+<tr><td>Tableros a 0, 1, 2, 3, 4 y 5 movimientos</td><td>1; 32; 1024; 31 744; 970 696; 29 480 290</td><td><a href="06-explosion.html">06</a></td></tr>
+<tr><td>Tablero resuelto</td><td><code>0xFEDCBA9876543210</code></td><td><a href="12-bitboard.html">12</a></td></tr>
+</tbody></table></div>
+
+<h2>Estrategias</h2>
+<div class="desplaza"><table>
+<thead><tr><th><code>-e</code></th><th>Valor del nodo</th><th>Comprueba la meta</th><th>¿Solución más corta?</th></tr></thead>
+<tbody>
+<tr><td><code>ANCHURA</code></td><td>profundidad</td><td>al generar</td><td>Sí</td></tr>
+<tr><td><code>PROFUNDIDAD</code></td><td>−profundidad</td><td>al generar</td><td>No. Necesita <code>-p</code></td></tr>
+<tr><td><code>COSTO_UNIFORME</code></td><td>g</td><td>al extraer</td><td>Sí</td></tr>
+<tr><td><code>VORAZ</code></td><td>h</td><td>al generar</td><td>No</td></tr>
+<tr><td><code>A_ESTRELLA</code></td><td>g + w · h</td><td>al extraer</td><td>Sí, con h admisible y w = 1</td></tr>
+<tr><td><code>A_ESTRELLA_ACOTADA</code></td><td>g + w · h, sin bajar de la del padre</td><td>al extraer</td><td>Lee la <a href="14-poca-memoria.html">lección 14</a>. Necesita <code>-c</code></td></tr>
+</tbody></table></div>
+<p>A igual valor, sale el nodo que entró antes.</p>
+
+<h2>Heurísticas</h2>
+<div class="desplaza"><table>
+<thead><tr><th><code>-h</code></th><th>Fórmula</th><th>¿Admisible?</th></tr></thead>
+<tbody>
+<tr><td><code>CERO</code></td><td>0</td><td>Sí</td></tr>
+<tr><td><code>MANHATTAN</code></td><td>Σdf + Σdc</td><td>No</td></tr>
+<tr><td><code>MANHATTAN_ADMISIBLE</code></td><td>máx(⌈Σdf/4⌉, ⌈Σdc/4⌉)</td><td>Sí</td></tr>
+<tr><td><code>PERMUTACIONES</code></td><td>máx(la anterior, orden de filas, orden de columnas)</td><td>No</td></tr>
+<tr><td><code>PARES_8</code>, <code>IMPARES_8</code>, <code>L_7</code></td><td>distancia del patrón, de una tabla</td><td>Sí</td></tr>
+<tr><td><code>PBD_8</code></td><td>máx(pares, impares)</td><td>Sí</td></tr>
+<tr><td><code>PBD_8_L</code></td><td>máx(pares, impares, L)</td><td>Sí, la mejor</td></tr>
+<tr><td><code>PBD_8_SUMA</code></td><td>pares + impares</td><td>No</td></tr>
+</tbody></table></div>
+<p>La distancia entre dos posiciones de un anillo de 4 es mín(|a − b|, 4 − |a − b|).</p>
+
+<h2>Órdenes del programa</h2>
+<div class="desplaza"><table>
+<thead><tr><th>Orden</th><th>Opciones</th></tr></thead>
+<tbody>
+<tr><td><code>verify</code></td><td><code>-s</code> tablero. Con <code>-a 02+,21-</code> aplica esas acciones; sin ella, escribe los 32 sucesores.</td></tr>
+<tr><td><code>solve</code></td><td><code>-s</code> tablero, <code>-e</code> estrategia, <code>-h</code> heurística, <code>-w</code> peso, <code>-p</code> profundidad máxima, <code>-m</code> límite de visitados, <code>-c</code> nodos de SMA*, <code>-r</code> límite de reexpansiones, <code>-v</code> estadísticas.</td></tr>
+<tr><td><code>pbd</code></td><td>Genera las tablas. <code>-d</code> carpeta, <code>-f</code> rehacerlas.</td></tr>
+</tbody></table></div>
+<p>Hay un constructor de órdenes en la <a href="15-programa.html">lección 15</a>.</p>
+
+<h2>Glosario</h2>
+<dl id="glosario">
+<dt>Acción</dt><dd>Un movimiento posible. Aquí hay 32.</dd>
+<dt>Admisible</dt><dd>Heurística que nunca dice más de lo que falta de verdad. <a href="09-admisible.html">Lección 09</a></dd>
+<dt>Bitboard</dt><dd>El tablero entero guardado en los 64 bits de un número. <a href="12-bitboard.html">Lección 12</a></dd>
+<dt>Consistente</dt><dd>Heurística que no baja más de lo que cuesta cada movimiento.</dd>
+<dt>Espacio de estados</dt><dd>Todos los tableros posibles y los movimientos que los unen. <a href="04-estados.html">Lección 04</a></dd>
+<dt>Expandir</dt><dd>Sacar un nodo de la frontera y generar sus sucesores.</dd>
+<dt>Factor de ramificación</dt><dd>Cuántos sucesores tiene cada estado: 32.</dd>
+<dt>Frontera</dt><dd>Nodos descubiertos que aún no se han expandido. <a href="05-frontera.html">Lección 05</a></dd>
+<dt>Grafo dirigido</dt><dd>Mapa con flechas de un solo sentido. <a href="02-sin-marcha-atras.html">Lección 02</a></dd>
+<dt>Heurística</dt><dd>Estimación de lo que falta para llegar a la meta. <a href="08-heuristicas.html">Lección 08</a></dd>
+<dt>Lehmer, código de</dt><dd>Manera de numerar las colocaciones sin huecos ni repeticiones. <a href="13-pattern-databases.html">Lección 13</a></dd>
+<dt>Máscara</dt><dd>Número que deja ver unos bits y tapa los demás.</dd>
+<dt>Nodo</dt><dd>Un estado y el camino por el que se ha llegado a él.</dd>
+<dt>Óptima</dt><dd>Solución con el menor coste posible.</dd>
+<dt>Paridad</dt><dd>Si hace falta un número par o impar de intercambios para ordenar el tablero. <a href="07-imposibles.html">Lección 07</a></dd>
+<dt>Pattern Database (PBD)</dt><dd>Tabla con la distancia exacta de unas pocas fichas a su sitio. <a href="13-pattern-databases.html">Lección 13</a></dd>
+<dt>Reexpansión</dt><dd>Volver a generar en SMA* unos hijos que se habían olvidado. <a href="14-poca-memoria.html">Lección 14</a></dd>
+<dt>Sucesor</dt><dd>Tablero al que se llega con un solo movimiento.</dd>
+<dt>SWAR</dt><dd>Mirar varias casillas a la vez con una sola operación sobre el número.</dd>
+<dt>Toro</dt><dd>Superficie de un dónut. Lo que sale por un borde entra por el contrario.</dd>
+<dt>Visitados</dt><dd>Tabla con los tableros ya descubiertos y su mejor coste.</dd>
+</dl>
+</main>
+</body>
+</html>

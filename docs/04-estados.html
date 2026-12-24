@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estados, acciones y meta · Loopover</title>
+<meta name="description" content="Convierte el juego en un problema que un ordenador puede resolver.">
+<meta property="og:title" content="Estados, acciones y meta · Loopover">
+<meta property="og:description" content="Convierte el juego en un problema que un ordenador puede resolver.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/04.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Estados, acciones y meta</h1>
+<p class="entrada">Un ordenador no sabe jugar. Sabe recorrer mapas. Vamos a dibujar el mapa del juego.</p>
+
+<section class="banco ancho">
+<h2>El mapa completo de un Loopover diminuto</h2>
+<p>Este tablero es de 2 × 2, con las mismas reglas: primero la fila, después la columna. Solo tiene <strong>12 posiciones posibles</strong>, así que caben todas. Cada cuadrado del mapa es un tablero, y cada flecha, un movimiento.</p>
+<div class="dos">
+<div>
+<div class="mandos" id="mini"></div>
+<p class="estado-info" id="mini-info" aria-live="polite"></p>
+<div class="mandos" style="margin-top:1rem"><button class="boton" id="mini-azar">Empezar en otro tablero</button></div>
+</div>
+<div id="mapa"></div>
+</div>
+</section>
+
+<p>Llega a la meta siguiendo las flechas azules. Fíjate en que el mapa te dice algo que el tablero no te dice: a cuántos pasos estás.</p>
+<div class="idea"><p>Resolver el puzzle es <strong>encontrar un camino en un mapa</strong>. Todo lo que viene después son maneras de encontrarlo sin dibujar el mapa entero.</p></div>
+
+<h2>Las cinco piezas de un problema de búsqueda</h2>
+<p>Para que un programa pueda buscar, hay que darle cinco cosas. Con ellas da igual que el problema sea un puzzle, un GPS o un horario.</p>
+<div class="desplaza"><table>
+<thead><tr><th>Pieza</th><th>En el Loopover</th><th>En el código</th></tr></thead>
+<tbody>
+<tr><td><strong>Estado</strong></td><td>Dónde está cada una de las 16 fichas</td><td><code>Estado</code></td></tr>
+<tr><td><strong>Estado inicial</strong></td><td>El tablero que te dan mezclado</td><td><code>new Estado("1200…")</code></td></tr>
+<tr><td><strong>Acciones</strong></td><td>Las 32: fila, columna y signo</td><td><code>Estado.ACCIONES</code></td></tr>
+<tr><td><strong>Meta</strong></td><td>La ficha <em>i</em> en la casilla <em>i</em></td><td><code>esResuelto()</code></td></tr>
+<tr><td><strong>Coste</strong></td><td>1 por movimiento</td><td><code>Sucesor.costo()</code></td></tr>
+</tbody></table></div>
+<p>Al conjunto de todos los estados unidos por acciones se le llama <strong>espacio de estados</strong>.</p>
+
+<h2>Del mapa pequeño al grande</h2>
+<div class="cifras">
+<div class="cifra"><small>Tableros alcanzables en 2 × 2</small><b>12</b></div>
+<div class="cifra"><small>Tableros alcanzables en 4 × 4</small><b>10 461 394 944 000</b></div>
+<div class="cifra"><small>Flechas que salen de cada uno</small><b>32</b></div>
+</div>
+<p>Son más de diez billones. Mirando un millón por segundo tardarías 121 días en verlos todos. El mapa grande no se puede dibujar, así que el programa solo genera los trozos que necesita, a medida que avanza.</p>
+
+<h2>Los sucesores</h2>
+<p>Generar un trozo de mapa es preguntar: «desde este tablero, ¿a cuáles puedo ir en un paso?». Las 32 respuestas son sus <strong>sucesores</strong>. Este método las calcula:</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Estado.java#L152-L158">src/Estado.java, líneas 152 a 158</a></figcaption><pre><code>public List&lt;Sucesor&gt; sucesores() {
+    List&lt;Sucesor&gt; resultado = new ArrayList&lt;&gt;(NUM_ACCIONES);
+    for (int accion : ACCIONES) {
+        resultado.add(new Sucesor(accion, aplicar(accion), 1.0f));
+    }
+    return resultado;
+}</code></pre></figure>
+
+<section class="banco ancho">
+<h2>Comprueba tu propio código</h2>
+<p>La orden <code>verify</code> del programa Java escribe los 32 sucesores. Aquí tienes lo que tiene que salir para cualquier tablero. Muévelo o escribe el tuyo.</p>
+<div class="dos arriba">
+<div id="sucesor"></div>
+<div>
+<label class="campo-f">Tablero (32 cifras)<input type="text" class="mono" id="texto" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="40"></label>
+<p class="estado-mal" id="texto-error" aria-live="polite"></p>
+<figure class="java" style="margin-top:1rem"><figcaption><span style="margin-right:auto">Salida de verify</span></figcaption><pre style="max-height:19rem"><code id="salida"></code></pre></figure>
+</div>
+</div>
+</section>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="0"><legend>¿Cuál de estas cosas forma parte del <strong>estado</strong>?</legend>
+  <label data-porque="El estado es lo que necesitas para seguir jugando: la posición de las fichas."><input type="radio"> <span>En qué casilla está la ficha 07</span></label>
+  <label data-porque="Eso es el coste acumulado del camino. El mismo tablero se puede alcanzar con 3 o con 9 movimientos."><input type="radio"> <span>Cuántos movimientos llevas</span></label>
+  <label data-porque="Tampoco cambia lo que puedes hacer ahora. Se guarda en el nodo, no en el estado."><input type="radio"> <span>El último movimiento que hiciste</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>¿Por qué el programa no construye primero el mapa entero y luego busca en él?</legend>
+  <label data-porque="El problema es anterior: no hay memoria ni tiempo."><input type="radio"> <span>Porque Java no permite listas tan largas</span></label>
+  <label data-porque="Solo se genera lo que hace falta. A eso se le llama espacio de estados implícito."><input type="radio"> <span>Porque tiene más de diez billones de tableros</span></label>
+  <label data-porque="Se conocen: son 32 y siempre las mismas."><input type="radio"> <span>Porque no se sabe cuáles son las acciones</span></label>
+</fieldset>
+</main>
+</body>
+</html>

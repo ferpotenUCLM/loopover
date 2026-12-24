@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El programa Java completo · Loopover</title>
+<meta name="description" content="De la carpeta vacía a resolver tableros: clases, orden de trabajo y línea de órdenes.">
+<meta property="og:title" content="El programa Java completo · Loopover">
+<meta property="og:description" content="De la carpeta vacía a resolver tableros: clases, orden de trabajo y línea de órdenes.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/15.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>El programa Java completo</h1>
+<p class="entrada">Ya conoces todas las piezas. Falta ver cómo encajan y en qué orden conviene construirlas.</p>
+<nav hidden aria-hidden="true"><a data-l="04" href="04-estados.html">04</a><a data-l="05" href="05-frontera.html">05</a><a data-l="08" href="08-heuristicas.html">08</a><a data-l="10" href="10-a-estrella.html">10</a><a data-l="12" href="12-bitboard.html">12</a><a data-l="13" href="13-pattern-databases.html">13</a></nav>
+
+<section class="banco ancho">
+<h2>Las 13 clases</h2>
+<p>Toca una para saber qué hace.</p>
+<div class="mandos izq" id="clases"></div>
+<div class="estado-info" id="clase" aria-live="polite" style="margin-top:1rem"></div>
+</section>
+
+<h2>Ponlo en marcha</h2>
+<p>Necesitas <strong>JDK 17</strong> o superior y <strong>Maven 3.8</strong> o superior. En la carpeta del proyecto:</p>
+<figure class="java terminal"><figcaption><span style="margin-right:auto">Terminal</span></figcaption><pre><code>git clone https://github.com/ferpotenUCLM/loopover.git
+cd loopover
+mvn package</code></pre></figure>
+<p>La primera vez genera las tres tablas y ejecuta las 53 pruebas. Al acabar tendrás <code>target/loopover.jar</code>.</p>
+
+<section class="banco ancho">
+<h2>Construye tu orden</h2>
+<form id="constructor" onsubmit="return false" style="display:grid;gap:.9rem">
+<label class="campo-f">Tablero<input type="text" class="mono" id="o-s" value="12000102030506070409101108131415" autocomplete="off" spellcheck="false"></label>
+<div class="mandos izq">
+<button type="button" class="boton" id="o-azar" style="align-self:end">Otro tablero</button>
+<label class="campo-f">Estrategia<select id="o-e"><option value="A_ESTRELLA">A_ESTRELLA</option><option>ANCHURA</option><option>PROFUNDIDAD</option><option>COSTO_UNIFORME</option><option>VORAZ</option><option>A_ESTRELLA_ACOTADA</option></select></label>
+<label class="campo-f" id="f-h">Heurística<select id="o-h"><option>PBD_8_L</option><option>PBD_8</option><option>L_7</option><option>PARES_8</option><option>IMPARES_8</option><option>PBD_8_SUMA</option><option>MANHATTAN_ADMISIBLE</option><option>MANHATTAN</option><option>PERMUTACIONES</option><option>CERO</option></select></label>
+<label class="campo-f" id="f-w">Peso<select id="o-w"><option>1</option><option>1.5</option><option>2</option><option>3</option></select></label>
+<label class="campo-f" id="f-p">Profundidad máxima<input type="number" id="o-p" value="6" min="1" max="50"></label>
+<label class="campo-f" id="f-c">Nodos en memoria<input type="number" id="o-c" value="100000" min="2" step="1000"></label>
+<label class="campo-f">Límite de visitados<select id="o-m"><option value="0">sin límite</option><option value="2000000">2 millones</option><option value="10000000">10 millones</option></select></label>
+</div>
+</form>
+<figure class="java terminal"><figcaption><span style="margin-right:auto">Terminal</span></figcaption><pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code id="orden"></code></pre></figure>
+<p class="estado-info" id="orden-aviso" aria-live="polite"></p>
+</section>
+
+<h2>Si lo programas tú: en qué orden</h2>
+<p>Son las tres tareas de la práctica. En cada paso hay algo que comprobar antes de seguir. No pases al siguiente sin que cuadre.</p>
+<h3>Tarea 1: el espacio de estados</h3>
+<ol>
+<li><strong>Leer y escribir un tablero.</strong> Pasa el texto a <code>long</code> y de vuelta. Tiene que salir el mismo. El resuelto vale <code>0xFEDCBA9876543210</code>.</li>
+<li><strong>Girar una fila y una columna.</strong> Girar 4 veces lo mismo deja el tablero como estaba.</li>
+<li><strong>Aplicar una acción.</strong> <code>02+</code> desde el resuelto da <code>03001402040501070809061112131015</code>.</li>
+<li><strong>Los 32 sucesores.</strong> Compáralos con la <a href="04-estados.html">lección 04</a>.</li>
+</ol>
+<h3>Tarea 2: buscar a ciegas</h3>
+<ol start="5">
+<li><strong>Nodo, frontera y visitados.</strong> Con los tres mejores nodos metidos en desorden, tienen que salir en orden.</li>
+<li><strong>El bucle.</strong> Empieza por anchura. <code>12000102030506070409101108131415</code> se resuelve en 5.</li>
+<li><strong>Las demás estrategias.</strong> Solo cambia la clave. Profundidad necesita <code>-p</code>.</li>
+</ol>
+<h3>Tarea 3: buscar con pistas</h3>
+<ol start="8">
+<li><strong>Heurísticas calculadas.</strong> Para <code>12010203080510150413060009071411</code>: Σdf = 14, Σdc = 4, admisible 4 y permutaciones 6.</li>
+<li><strong>A*.</strong> Con <code>MANHATTAN_ADMISIBLE</code>, el tablero del paso 6 expande 4163.</li>
+<li><strong>Las tablas.</strong> Con el tablero del paso 8, el índice de los pares es 21 643 348, y su distancia, 5.</li>
+<li><strong>SMA*.</strong> Con memoria de sobra tiene que expandir lo mismo que A*.</li>
+</ol>
+<p>Puedes comparar tus números con los de cualquier tablero en el <a href="laboratorio.html">laboratorio</a>. Usa el mismo orden de acciones y el mismo desempate que el programa Java, así que los nodos expandidos coinciden uno a uno.</p>
+
+<h2>Cuando algo no cuadra</h2>
+<div class="desplaza"><table>
+<thead><tr><th>Síntoma</th><th>Mira primero</th></tr></thead>
+<tbody>
+<tr><td>El movimiento sale casi bien, pero la fila no ha girado</td><td>La columna tiene que girar sobre el resultado de la fila</td></tr>
+<tr><td>Aparecen fichas raras al tocar las casillas 8 a 15</td><td>Falta una <code>L</code>, un <code>(long)</code> o un <code>&gt;</code></td></tr>
+<tr><td>Anchura encuentra la solución, pero no la más corta</td><td>El orden de la frontera o el desempate</td></tr>
+<tr><td>A* da soluciones largas</td><td>La heurística no es admisible, o se comprueba la meta al generar</td></tr>
+<tr><td>La solución es correcta y los expandidos no coinciden</td><td>El orden de las 32 acciones: primero todas las <code>+</code></td></tr>
+<tr><td>No termina nunca</td><td>¿El tablero es impar? Repasa la <a href="07-imposibles.html">lección 07</a></td></tr>
+<tr><td>La tabla da distancias demasiado pequeñas o grandes</td><td>Se ha generado hacia delante y no con los movimientos inversos</td></tr>
+</tbody></table></div>
+
+<h2>Cinco preguntas para saber si lo tienes</h2>
+<p>Contéstalas en voz alta, sin mirar. Si alguna se te resiste, el enlace te lleva a su lección.</p>
+<ol>
+<li>¿Por qué deshacer un movimiento cuesta cinco? <a href="02-sin-marcha-atras.html">Lección 02</a></li>
+<li>¿Qué cambia en el código entre anchura y A*? <a href="05-frontera.html">Lección 05</a></li>
+<li>¿Qué hace falta para que A* dé siempre la solución más corta? <a href="10-a-estrella.html">Lección 10</a></li>
+<li>¿Por qué se divide entre 4 y se toma el máximo, en vez de sumar? <a href="08-heuristicas.html">Lección 08</a></li>
+<li>¿Por qué la tabla se genera hacia atrás? <a href="13-pattern-databases.html">Lección 13</a></li>
+</ol>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>Tu programa da la solución correcta, pero expande 4200 tableros y aquí salen 4163. ¿Está mal?</legend>
+  <label data-porque="Con h admisible y la meta comprobada al extraer, lo sigue siendo."><input type="radio"> <span>Sí, la solución no será óptima</span></label>
+  <label data-porque="La solución mide lo mismo. Para que coincida el número tienes que usar el mismo orden."><input type="radio"> <span>No necesariamente: puede ser otro orden de acciones u otro desempate</span></label>
+  <label data-porque="Los expandidos no miden la memoria libre."><input type="radio"> <span>Sí, sobra memoria</span></label>
+</fieldset>
+</main>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buscar con poca memoria · Loopover</title>
+<meta name="description" content="SMA*: A* con un número máximo de nodos. Olvida lo peor y lo recalcula si hace falta.">
+<meta property="og:title" content="Buscar con poca memoria · Loopover">
+<meta property="og:description" content="SMA*: A* con un número máximo de nodos. Olvida lo peor y lo recalcula si hace falta.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/14.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Buscar con poca memoria</h1>
+<p class="entrada">A* se queda sin memoria antes que sin tiempo. SMA* trabaja con una mesa pequeña: cuando se llena, tira lo que peor pinta y apunta que lo ha tirado.</p>
+
+<h2>La mesa de cuatro huecos</h2>
+<p>Este ejemplo es inventado y diminuto, pero sigue exactamente las reglas del programa. Solo caben 4 nodos. El número es la <em>f</em> de cada uno.</p>
+<section class="banco ancho">
+<div class="dos">
+<div id="mesa"></div>
+<div>
+<p class="prueba" id="mesa-titulo"></p>
+<p id="mesa-texto" aria-live="polite" style="min-height:8.5em"></p>
+<div class="mandos izq"><button class="boton" id="mesa-atras">Atrás</button><button class="boton fuerte" id="mesa-adelante">Siguiente paso</button></div>
+</div>
+</div>
+</section>
+
+<h2>Las tres reglas</h2>
+<ol>
+<li><strong>Si no cabe, olvida la peor hoja.</strong> La de mayor <em>f</em> y, si empatan, la más reciente. Nunca la raíz.</li>
+<li><strong>El padre toma nota.</strong> Recuerda qué acciones se han olvidado y la mejor <em>f</em> entre ellas.</li>
+<li><strong>Se puede volver.</strong> Un padre que pierde a todos sus hijos regresa a la frontera con la <em>f</em> que apuntó. Si le llega el turno, vuelve a generar lo que olvidó. Eso es una <strong>reexpansión</strong>.</li>
+</ol>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Busqueda.java#L356-L373">src/Busqueda.java, líneas 356 a 373</a></figcaption><pre><code>private boolean hacerSitio() {
+    Nodo hoja = frontera.eliminarPeorHojaNoRaiz();
+    if (hoja == null) {
+        return false;
+    }
+    nodosEnArbol--;
+    tabla.olvidar(hoja.bitboard(), hoja.costoAcumulado());
+    Nodo padre = hoja.padre();
+    if (padre != null) {
+        padre.respaldarMinimo(hoja.valor());
+        padre.marcarHijoPodado(hoja.accion());
+        padre.restarHijo();
+        if (padre.hijosVivos() == 0 &amp;&amp; padre != enExpansion) {
+            quedarseSinHijos(padre);
+        }
+    }
+    return true;
+}</code></pre></figure>
+<p>Aquí se entiende por qué la frontera es un <strong>montículo doble</strong>: A* solo necesita sacar rápido el mejor, y SMA* necesita también el peor.</p>
+
+<section class="banco ancho">
+<h2>Experimento: ¿con cuánta memoria basta?</h2>
+<p>Tablero <code>12000102030506070409101108131415</code>, a 5 movimientos, con <code>MANHATTAN_ADMISIBLE</code>. Con A* normal se expanden 4163 tableros y se guardan <strong>129 640</strong>. Prueba con mucho menos:</p>
+<div class="mandos izq" id="capacidades"></div>
+<p class="estado-info" id="sma-info" aria-live="polite">Elige cuántos nodos caben.</p>
+<div id="sma-grafico"></div>
+<div class="desplaza"><table><thead><tr><th class="n">Nodos en memoria</th><th class="n">Movimientos</th><th class="n">Expandidos</th><th class="n">Reexpansiones</th><th class="n">Podas</th><th class="n">Tiempo</th></tr></thead><tbody id="sma-tabla"></tbody></table></div>
+</section>
+<p>Encuentra la misma solución con una parte minúscula de la memoria. A cambio repite trabajo: las reexpansiones. No esperes una curva perfecta, porque al olvidar cosas distintas también cambia el orden en que mira los tableros.</p>
+
+<h2>¿Y si la memoria no llega?</h2>
+<p>Medido con el programa Java: 30 tableros por fila, mezclados con 5 movimientos y comparados con la solución óptima. Cada búsqueda se corta a las 3000 reexpansiones:</p>
+<div class="desplaza"><table>
+<thead><tr><th class="n">Nodos en memoria</th><th class="n">Solución óptima</th><th class="n">Solución peor</th><th class="n">Sin solución</th></tr></thead>
+<tbody>
+<tr><td class="n">6</td><td class="n">0</td><td class="n">0</td><td class="n">30</td></tr>
+<tr><td class="n">40</td><td class="n">18</td><td class="n">0</td><td class="n">12</td></tr>
+<tr><td class="n">100</td><td class="n">29</td><td class="n">0</td><td class="n">1</td></tr>
+<tr><td class="n">200</td><td class="n">30</td><td class="n">0</td><td class="n">0</td></tr>
+</tbody></table></div>
+<p>En las 540 búsquedas del experimento completo no salió ninguna solución peor que la óptima. Cuando falta memoria, el programa se queda sin respuesta. Es una medida, no una demostración. El código está en <a href="https://github.com/ferpotenUCLM/loopover/blob/main/experimentos/MemoriaJusta.java"><code>experimentos/MemoriaJusta.java</code></a>.</p>
+
+<h2>Cuándo usarlo</h2>
+<ul>
+<li>Si A* cabe en memoria, usa A*: no repite trabajo y es más rápido.</li>
+<li>Si A* se queda sin memoria, prueba SMA* con toda la que puedas darle (<code>-c</code>) y la mejor heurística.</li>
+<li>Si no necesitas la solución más corta, un peso mayor que 1 suele ser mejor trato. Lo viste en la <a href="11-carrera.html">lección 11</a>.</li>
+</ul>
+
+<details class="fondo"><summary>Más a fondo: por qué f no baja nunca</summary><div>
+<p>Si un hijo sale con una <em>f</em> menor que la de su padre, el programa le pone la del padre. Es correcto, porque ya se sabe que por ahí no hay nada más barato, y se llama <strong>pathmax</strong>. Hace falta para que la nota que deja un nodo olvidado sea una cota fiable.</p>
+<p>También hay que borrar de <code>Visitados</code> el tablero olvidado. Si no, al volver a generarlo parecería repetido y se descartaría.</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Visitados.java#L50-L54">src/Visitados.java, líneas 50 a 54</a></figcaption><pre><code>public void olvidar(long estado, float valor) {
+    if (mapa.get(estado) == valor) {
+        mapa.remove(estado);
+    }
+}</code></pre></figure>
+</div></details>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>SMA* olvida una hoja con f = 9. ¿Qué queda de ella?</legend>
+  <label data-porque="Entonces no sabría cuándo merece la pena volver."><input type="radio"> <span>Nada: desaparece por completo</span></label>
+  <label data-porque="Con eso puede volver a generarla si todo lo demás resulta ser peor."><input type="radio"> <span>Una nota en su padre con el 9 y la acción que llevaba hasta ella</span></label>
+  <label data-porque="No se guarda en ningún otro sitio."><input type="radio"> <span>Una copia en el disco</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>¿Por qué no se olvida nunca la raíz?</legend>
+  <label data-porque="No siempre: puede ser la peor hoja."><input type="radio"> <span>Porque siempre tiene la mejor f</span></label>
+  <label data-porque="Sin la raíz no se podría volver a generar nada."><input type="radio"> <span>Porque todo el árbol cuelga de ella</span></label>
+  <label data-porque="La raíz es el tablero de salida."><input type="radio"> <span>Porque es la meta</span></label>
+</fieldset>
+</main>
+</body>
+</html>

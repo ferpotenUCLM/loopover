@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio · Loopover</title>
+<meta name="description" content="Resuelve cualquier tablero con cualquier estrategia, mide y compara.">
+<meta property="og:title" content="Laboratorio · Loopover">
+<meta property="og:description" content="Resuelve cualquier tablero con cualquier estrategia, mide y compara.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/laboratorio.js"></script>
+</head>
+<body>
+<main class="portada">
+<h1>Laboratorio</h1>
+<p class="entrada lectura" style="margin-inline:0">Monta un tablero, elige cómo buscar y mide. Todo se calcula en tu ordenador, con las mismas reglas que el programa Java.</p>
+
+<section class="banco">
+<div class="dos arriba">
+<div>
+<div id="tablero"></div>
+<div class="mandos" style="margin-top:.9rem">
+<label class="mandos">Mezclar <select id="mezcla-n"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>10</option><option>15</option></select> pasos</label>
+<button class="boton" id="mezclar">Mezclar</button><button class="boton" id="resuelto">Resuelto</button>
+</div>
+</div>
+<div>
+<label class="campo-f">Tablero (32 cifras)<input type="text" class="mono" id="texto" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="40"></label>
+<p class="estado-mal" id="texto-error" aria-live="polite"></p>
+<div class="cifras" id="medidas"></div>
+<p style="margin:0">Bitboard: <code id="bitboard"></code></p>
+</div>
+</div>
+</section>
+
+<section class="banco">
+<h2>Buscar</h2>
+<div class="mandos izq" style="align-items:end">
+<label class="campo-f">Estrategia<select id="estrategia"><option value="A_ESTRELLA">A*</option><option value="ANCHURA">Anchura</option><option value="PROFUNDIDAD">Profundidad</option><option value="COSTO_UNIFORME">Coste uniforme</option><option value="VORAZ">Voraz</option><option value="A_ESTRELLA_ACOTADA">SMA*</option></select></label>
+<label class="campo-f" id="c-h">Heurística<select id="heuristica">
+<option value="MANHATTAN_ADMISIBLE">Manhattan admisible</option>
+<option value="PBD:0,1,2,3,4,5|10,11,12,13,14,15">Dos tablas de 6 (admisible)</option>
+<option value="PBD:0,1,2,3,4">Una tabla de 5 (admisible)</option>
+<option value="PBD:0,1,2,3,4,8,12">Tabla L_7 (admisible, 10 s la primera vez)</option>
+<option value="MANHATTAN">Manhattan</option>
+<option value="PERMUTACIONES">Permutaciones</option>
+<option value="CERO">Cero</option></select></label>
+<label class="campo-f" id="c-w">Peso<select id="peso"><option value="1">1</option><option value="1.5">1,5</option><option value="2">2</option><option value="3">3</option></select></label>
+<label class="campo-f" id="c-p">Profundidad máxima<input type="number" id="profundidad" min="1" max="40" value="6" style="width:7rem"></label>
+<label class="campo-f" id="c-c">Nodos en memoria<input type="number" id="capacidad" min="2" max="20000" value="1000" style="width:8rem"></label>
+<label class="campo-f" id="c-m">Límite de visitados<select id="limite"><option value="300000">300 mil</option><option value="1000000" selected>1 millón</option><option value="3000000">3 millones</option></select></label>
+<button class="boton fuerte" id="buscar">Buscar</button><button class="boton" id="parar" hidden>Parar</button>
+</div>
+<p class="estado-info" id="estado" aria-live="polite">Elige y pulsa Buscar.</p>
+<div id="solucion" hidden style="margin-top:1rem">
+<p style="margin-bottom:.4rem"><strong>Solución</strong></p>
+<p id="pasos" style="line-height:2.1"></p>
+<div class="mandos izq"><button class="boton" id="reproducir">Verla en el tablero</button></div>
+</div>
+</section>
+
+<section class="banco">
+<h2>Tu cuaderno</h2>
+<p>Cada búsqueda queda anotada aquí. Se borra al cerrar la página, así que descárgala si la quieres conservar.</p>
+<div class="desplaza"><table><thead><tr><th>Tablero</th><th>Estrategia</th><th>Heurística</th><th class="n">Longitud</th><th class="n">Expandidos</th><th class="n">Visitados</th><th class="n">Tiempo</th></tr></thead><tbody id="cuaderno"><tr><td colspan="7">Aún no has hecho ninguna búsqueda.</td></tr></tbody></table></div>
+<div id="comparar"></div>
+<div class="mandos izq"><button class="boton" id="csv" disabled>Descargar CSV</button><button class="boton" id="vaciar" disabled>Vaciar</button></div>
+</section>
+
+<div class="lectura" style="margin-inline:0">
+<h2>Ideas para investigar</h2>
+<ul>
+<li>Resuelve el mismo tablero con peso 1, 1,5, 2 y 3. ¿Cuándo empieza a alargarse la solución?</li>
+<li>Mezcla 5 pasos diez veces. ¿Cuántas veces está el tablero a menos de 5?</li>
+<li>Busca un tablero en el que Manhattan le gane a la versión admisible en expandidos. ¿Y en longitud?</li>
+<li>Con SMA*, ve bajando la memoria hasta que deje de encontrar la solución.</li>
+<li>Intercambia dos fichas en el texto del tablero y busca. ¿Qué pasa? Está en la <a href="07-imposibles.html">lección 07</a>.</li>
+</ul>
+</div>
+</main>
+</body>
+</html>

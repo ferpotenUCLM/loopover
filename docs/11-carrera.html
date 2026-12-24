@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrera de algoritmos · Loopover</title>
+<meta name="description" content="Compara estrategias en tu navegador y con datos reales del programa Java.">
+<meta property="og:title" content="Carrera de algoritmos · Loopover">
+<meta property="og:description" content="Compara estrategias en tu navegador y con datos reales del programa Java.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/11.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Carrera de algoritmos</h1>
+<p class="entrada">Mismo tablero, distintas estrategias. Apuesta primero y mide después: así se trabaja en un laboratorio.</p>
+
+<section class="banco ancho">
+<h2>La carrera, en tu navegador</h2>
+<div class="mandos izq">
+<label class="campo-f">El tablero está a<select id="distancia"><option value="2">2 movimientos</option><option value="3">3 movimientos</option><option value="4" selected>4 movimientos</option><option value="5">5 movimientos</option><option value="6">6 movimientos</option><option value="7">7 movimientos</option></select></label>
+<button class="boton fuerte" id="correr" style="align-self:end">Nuevo tablero y a correr</button>
+<button class="boton" id="parar" style="align-self:end" hidden>Parar</button>
+</div>
+<p class="estado-info" id="estado" aria-live="polite">Cada corredor se retira si llega a 1 millón de tableros visitados.</p>
+<div id="grafico"></div>
+<div class="desplaza"><table><thead><tr><th>Corredor</th><th class="n">Movimientos</th><th class="n">Expandidos</th><th class="n">Visitados</th><th class="n">Tiempo</th></tr></thead><tbody id="resultados"></tbody></table></div>
+</section>
+
+<h2>El experimento de verdad</h2>
+<p>Una sola carrera puede salir por casualidad. Para sacar conclusiones hacen falta muchos tableros, y de los que se sepa la distancia exacta. Este experimento está hecho con el programa Java:</p>
+<ul>
+<li><strong>20 tableros</strong> por cada distancia, de 1 a 9: 180 en total.</li>
+<li>Los mismos tableros para las <strong>12 configuraciones</strong>.</li>
+<li>Límite de 3 millones de tableros visitados por búsqueda.</li>
+<li>Se dibuja la <strong>mediana</strong>: el valor del medio. Si más de la mitad no termina, no se dibuja nada.</li>
+</ul>
+<section class="banco ancho">
+<div id="datos-expandidos"></div>
+</section>
+<p>Cada línea horizontal vale diez veces más que la anterior. Lo que se ve:</p>
+<ul>
+<li><strong>Anchura</strong> se queda en 4 movimientos. Con 5 ya no termina ninguno de los 20.</li>
+<li><strong>Manhattan admisible</strong> llega a 7: tres movimientos más, sin perder la garantía.</li>
+<li><strong>Las tablas</strong> van casi en línea recta a la meta hasta distancia 5, con un tablero expandido por movimiento. Las verás en la lección 13.</li>
+<li><strong>Voraz</strong> y <strong>A* con Manhattan</strong> no se disparan. ¿Son mejores? Mira el gráfico siguiente.</li>
+</ul>
+<section class="banco ancho">
+<div id="datos-longitud"></div>
+</section>
+<p>Ese es el precio. En tableros que se resuelven en 9, voraz da soluciones de 25 movimientos de media, y A* con Manhattan, de 14. Rápido y corto a la vez no puede ser: tienes que elegir.</p>
+
+<h2>Un término medio: el peso</h2>
+<p>A distancia 9, con la mejor heurística del proyecto (<code>PBD_8_L</code>) y ese mismo límite:</p>
+<div class="desplaza"><table>
+<thead><tr><th>Peso w</th><th class="n">Resueltos</th><th class="n">Con solución óptima</th><th class="n">Expandidos (mediana)</th></tr></thead>
+<tbody id="tabla-pesos"></tbody></table></div>
+<p>Con w = 2 se resuelven los 20, y en 16 la solución es la más corta posible. La teoría solo promete que no medirá más del doble. En la práctica se queda muy por debajo.</p>
+
+<h2>Repite el experimento</h2>
+<p>El código y los datos están en el repositorio. La semilla es fija, así que te saldrán los mismos tableros y los mismos nodos. Lo único que cambiará son los tiempos.</p>
+<figure class="java terminal"><figcaption><span style="margin-right:auto">En la carpeta del proyecto</span></figcaption><pre><code>mvn package
+java -Xmx6g -cp target/loopover.jar experimentos/Experimento.java mis-datos.csv 20 9</code></pre></figure>
+<p><a href="datos/estrategias.csv" download>Descargar mis 2160 resultados (CSV)</a></p>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>¿Por qué se usa la mediana y no la media?</legend>
+  <label data-porque="Las dos son fáciles."><input type="radio"> <span>Porque es más fácil de calcular</span></label>
+  <label data-porque="Además, los que no terminan no tienen un valor exacto, y la mediana lo tolera."><input type="radio"> <span>Porque unos pocos tableros muy difíciles inflarían la media</span></label>
+  <label data-porque="Existe para cualquier cantidad."><input type="radio"> <span>Porque la media no existe si hay 20 tableros</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="2"><legend>Necesitas la solución más corta de un tablero a distancia 8. ¿Qué eliges?</legend>
+  <label data-porque="Su solución mide unas tres veces lo que la mejor."><input type="radio"> <span>Voraz, que es la más estable</span></label>
+  <label data-porque="Garantiza la más corta, pero a distancia 8 no terminó en ningún tablero."><input type="radio"> <span>A* con <code>MANHATTAN_ADMISIBLE</code></span></label>
+  <label data-porque="Resolvió los 20 con la solución óptima, expandiendo unos 5900 tableros."><input type="radio"> <span>A* con <code>PBD_8_L</code></span></label>
+</fieldset>
+</main>
+</body>
+</html>

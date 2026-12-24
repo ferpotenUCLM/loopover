@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableros imposibles · Loopover</title>
+<meta name="description" content="La mitad de los tableros no tiene solución. Aprende a detectarlos sin buscar.">
+<meta property="og:title" content="Tableros imposibles · Loopover">
+<meta property="og:description" content="La mitad de los tableros no tiene solución. Aprende a detectarlos sin buscar.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/07.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Tableros imposibles</h1>
+<p class="entrada">Si despegas dos fichas y las cambias de sitio, el puzzle deja de tener solución. Y se puede saber sin buscar nada.</p>
+
+<section class="banco ancho">
+<div class="mandos izq"><div class="selector" role="radiogroup" aria-label="Qué hace un toque">
+<label><input type="radio" name="modo" value="cambiar" checked><span>Intercambiar dos fichas</span></label>
+<label><input type="radio" name="modo" value="mover"><span>Mover de forma legal</span></label></div></div>
+<div class="dos" style="margin-top:1rem">
+<div id="tablero"></div>
+<div>
+<p class="prueba" id="instruccion"></p>
+<div class="cifras">
+<div class="cifra"><small>Intercambios para ordenarlo</small><b id="cuantos">0</b></div>
+<div class="cifra"><small>Ese número es</small><b id="paridad">par</b></div>
+</div>
+<p id="veredicto" class="estado-ok" aria-live="polite"></p>
+<p style="margin:1rem 0 .3rem"><strong>Cadenas</strong></p>
+<div id="cadenas"></div>
+</div>
+</div>
+</section>
+
+<h2>Experimenta esto</h2>
+<ol>
+<li>Intercambia dos fichas cualesquiera. El contador pasa a 1: impar.</li>
+<li>Cambia a «Mover de forma legal» y haz todos los movimientos que quieras.</li>
+<li>El número de intercambios cambia sin parar, pero <strong>nunca pasa a par</strong>.</li>
+</ol>
+
+<h2>Por qué</h2>
+<ol>
+<li>Cualquier desorden se puede arreglar con intercambios de dos fichas. El número exacto depende de cómo lo hagas, pero siempre es par o siempre es impar. Eso se llama <strong>paridad</strong>.</li>
+<li>Cada movimiento del juego equivale a <strong>6 intercambios</strong>, porque es un ciclo de 7 fichas. Seis es par.</li>
+<li>Sumar un número par no cambia la paridad. Un tablero impar será impar para siempre, y la meta es par: cero intercambios.</li>
+</ol>
+<p>Para contarlos no hace falta ordenar nada. Sigue las <strong>cadenas</strong>: la ficha 5 está en el sitio de la 9, la 9 en el de la 2, la 2 en el de la 5. Una cadena de longitud <em>k</em> cuesta <em>k</em> − 1 intercambios. Los sumas todos y miras si es par.</p>
+
+<h2>¿Y todos los pares tienen solución?</h2>
+<p>Que un tablero sea par es necesario, pero podría no bastar. En este caso basta. Los tableros pares son 16!/2 = 10 461 394 944 000, y ese es justo el número de tableros que generan los 32 movimientos. Está calculado con el algoritmo de Schreier-Sims en <a href="https://github.com/ferpotenUCLM/loopover/blob/main/experimentos/orden_del_grupo.py"><code>experimentos/orden_del_grupo.py</code></a>.</p>
+<div class="idea"><p><strong>Regla completa:</strong> un tablero tiene solución si, y solo si, necesita un número par de intercambios. De los tableros que puedes montar a mano, exactamente la mitad.</p></div>
+
+<h2>Para el código</h2>
+<p>El programa del proyecto <strong>no comprueba la paridad</strong>. Si le das un tablero impar, busca hasta agotar el límite o la memoria. Es una mejora pequeña y un buen ejercicio. Inténtalo antes de abrir la solución.</p>
+<details class="fondo"><summary>Ver una solución posible</summary><div>
+<figure class="java"><figcaption><span style="margin-right:auto">Propuesta: no está en el proyecto</span></figcaption><pre><code>/** Un tablero tiene solucion si y solo si su permutacion es par. */
+static boolean tieneSolucion(Estado estado) {
+    int vistas = 0;
+    int intercambios = 0;
+    for (int inicio = 0; inicio &lt; Estado.NUM_CASILLAS; inicio++) {
+        // Recorre la cadena que empieza aqui; cada salto es un intercambio.
+        int casilla = inicio;
+        while ((vistas &amp; (1 &lt;&lt; casilla)) == 0) {
+            vistas |= 1 &lt;&lt; casilla;
+            casilla = estado.ficha(casilla);
+            if (casilla != inicio) {
+                intercambios++;
+            }
+        }
+    }
+    return intercambios % 2 == 0;
+}</code></pre></figure>
+</div></details>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>Un tablero tiene una cadena de 3 fichas y otra de 2. ¿Tiene solución?</legend>
+  <label data-porque="No se cuentan fichas, sino intercambios."><input type="radio"> <span>Sí, porque 3 + 2 son 5 fichas</span></label>
+  <label data-porque="Tres es impar, y ningún movimiento cambia la paridad."><input type="radio"> <span>No: hacen falta 2 + 1 = 3 intercambios</span></label>
+  <label data-porque="La paridad no depende del camino."><input type="radio"> <span>Depende de por dónde empieces</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>En el Loopover normal cada movimiento gira una sola línea, un ciclo de 4. ¿Vale allí la misma regla?</legend>
+  <label data-porque="El tablero sí, pero los movimientos no."><input type="radio"> <span>Sí, es el mismo tablero</span></label>
+  <label data-porque="Por eso en el Loopover normal también se alcanzan los tableros impares."><input type="radio"> <span>No: cada giro son 3 intercambios, impar, y sí cambia la paridad</span></label>
+  <label data-porque="Existe, y tiene 16 movimientos en lugar de 32."><input type="radio"> <span>No existe el Loopover normal</span></label>
+</fieldset>
+</main>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medir lo que falta · Loopover</title>
+<meta name="description" content="Una heurística es una estimación de lo lejos que estás. Mídela mientras juegas.">
+<meta property="og:title" content="Medir lo que falta · Loopover">
+<meta property="og:description" content="Una heurística es una estimación de lo lejos que estás. Mídela mientras juegas.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/08.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Medir lo que falta</h1>
+<p class="entrada">Buscar a ciegas es carísimo. Una pista, aunque sea imperfecta, lo cambia todo. Esa pista se llama <strong>heurística</strong>.</p>
+
+<h2>Lo lejos que está una ficha</h2>
+<p>Para cada ficha puedes contar cuántas filas y cuántas columnas le faltan para llegar a su sitio. Como los bordes están conectados, nunca son más de 2: si por un lado faltan 3, por el otro falta 1.</p>
+
+<section class="banco ancho">
+<div class="dos">
+<div id="tablero"></div>
+<div>
+<p class="prueba" id="ficha-titulo">Toca una ficha para medirla</p>
+<p id="ficha-texto" aria-live="polite" style="min-height:3.4em"></p>
+<div class="selector" role="radiogroup" aria-label="Qué hace un toque">
+<label><input type="radio" name="modo" value="medir" checked><span>Medir</span></label>
+<label><input type="radio" name="modo" value="mover"><span>Mover</span></label></div>
+<div class="cifras">
+<div class="cifra fila"><small>Filas que faltan en total</small><b id="df"></b></div>
+<div class="cifra columna"><small>Columnas que faltan en total</small><b id="dc"></b></div>
+</div>
+<div class="mandos izq"><button class="boton" id="mezcla">Mezclar</button></div>
+</div>
+</div>
+</section>
+
+<p>Llamaremos <strong>Σdf</strong> a la suma de filas y <strong>Σdc</strong> a la de columnas. El símbolo Σ solo significa «suma».</p>
+<p>Los libros llaman a Σdf + Σdc <strong>distancia de Manhattan</strong>, porque se cuenta por calles y avenidas, sin diagonales. Con los bordes conectados se le añade <strong>toroidal</strong>.</p>
+
+<h2>¿Sirve como estimación?</h2>
+<p>Un movimiento arrastra 4 fichas una columna y 4 fichas una fila. Así que Manhattan cuenta mucho más de lo que falta. Fíjate en este tablero, que está a <strong>un</strong> movimiento de resolverse:</p>
+<section class="banco ancho"><div class="dos"><div id="cerca"></div>
+<div><div class="cifras"><div class="cifra"><small>Movimientos que faltan</small><b>1</b></div><div class="cifra"><small>Manhattan</small><b>8</b></div></div>
+<p>Manhattan se equivoca por ocho veces. Puede guiar, porque suele bajar al acercarse, pero no puedes creerte el número.</p></div></div></section>
+
+<h2>Arreglarla con una división</h2>
+<ol>
+<li>En un movimiento, la fila que gira cambia de columna a 4 fichas. Σdc baja <strong>4 como mucho</strong>.</li>
+<li>La columna que gira cambia de fila a otras 4. Σdf baja <strong>4 como mucho</strong>.</li>
+<li>Así que hacen falta al menos Σdf / 4 movimientos, y al menos Σdc / 4. Se redondea hacia arriba porque no hay medios movimientos.</li>
+<li>Un mismo movimiento hace las dos cosas a la vez. Por eso <strong>no se suman</strong>: te quedas con la mayor.</li>
+</ol>
+<p style="font-size:1.25rem;text-align:center"><strong>h = máx( ⌈Σdf / 4⌉ , ⌈Σdc / 4⌉ )</strong></p>
+<p>En el programa se llama <code>MANHATTAN_ADMISIBLE</code>, y son dos líneas:</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Heuristicas.java#L61-L63">src/Heuristicas.java, líneas 61 a 63</a></figcaption><pre><code>public static int heuristicaManhattanAdmisible(long tablero) {
+    return Math.max(posicionalFilas(tablero), posicionalColumnas(tablero));
+}</code></pre></figure>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Heuristicas.java#L102-L104">src/Heuristicas.java, líneas 102 a 104</a></figcaption><pre><code>public static int posicionalFilas(long tablero) {
+    return (sumaFilas(tablero) + LADO - 1) / LADO;
+}</code></pre></figure>
+<p>El <code>+ LADO - 1</code> es un truco para redondear hacia arriba con enteros: (14 + 3) / 4 da 4, y 14 / 4 daría 3.</p>
+
+<section class="banco ancho">
+<h2>Juega mirando los marcadores</h2>
+<p>El tablero está a 4 movimientos o menos. Muévelo e intenta que <strong>h</strong> baje a cero.</p>
+<div class="dos">
+<div id="marcador"></div>
+<div>
+<div class="cifras">
+<div class="cifra"><small>Manhattan</small><b id="h-man"></b></div>
+<div class="cifra"><small>Manhattan admisible</small><b id="h-adm"></b></div>
+<div class="cifra"><small>Permutaciones</small><b id="h-per"></b></div>
+</div>
+<div id="historial"></div>
+<div class="mandos izq"><button class="boton" id="marcador-otro">Otro tablero</button></div>
+</div>
+</div>
+</section>
+<p>¿Has notado que a veces hay que empeorar para mejorar? Una heurística orienta, pero no lleva de la mano. Hace falta un algoritmo que sepa rectificar.</p>
+
+<details class="fondo"><summary>Más a fondo: la heurística PERMUTACIONES</summary><div>
+<p>Mira las fichas que <em>ya</em> están en su fila correcta y calcula cuántos puestos tiene que girar cada una. Si todas necesitan el mismo giro, basta girar la fila. Cada giro distinto de más cuenta como un conflicto.</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Heuristicas.java#L118-L131">src/Heuristicas.java, líneas 118 a 131</a></figcaption><pre><code>public static int ordenFilas(long tablero) {
+    int total = 0;
+    for (int fila = 0; fila &lt; LADO; fila++) {
+        int giros = 0; // bit k = alguna ficha necesita el giro k
+        for (int columna = 0; columna &lt; LADO; columna++) {
+            int ficha = ficha(tablero, fila * LADO + columna);
+            if (ficha / LADO == fila) {
+                giros |= 1 &lt;&lt; ((ficha % LADO - columna) &amp; (LADO - 1));
+            }
+        }
+        total += Math.max(0, Integer.bitCount(giros) - 1);
+    }
+    return total;
+}</code></pre></figure>
+<p>Hace lo mismo con las columnas y se queda con el máximo de todo. ¿Es de fiar? Lo compruebas en la lección siguiente.</p>
+</div></details>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>Una ficha está en la columna 0 y tiene que ir a la 3. ¿Qué distancia de columna tiene?</legend>
+  <label data-porque="Eso sería sin conectar los bordes."><input type="radio"> <span>3</span></label>
+  <label data-porque="Sale por la izquierda y entra por la derecha."><input type="radio"> <span>1</span></label>
+  <label data-porque="En un anillo de 4 casillas, lo más lejos que se puede estar es 2."><input type="radio"> <span>4</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="2"><legend>Σdf = 14 y Σdc = 4. ¿Cuánto vale <code>MANHATTAN_ADMISIBLE</code>?</legend>
+  <label data-porque="Eso es Manhattan sin dividir."><input type="radio"> <span>18</span></label>
+  <label data-porque="Las dos partes no se suman: 4 + 1."><input type="radio"> <span>5</span></label>
+  <label data-porque="⌈14/4⌉ = 4 y ⌈4/4⌉ = 1. Te quedas con el mayor."><input type="radio"> <span>4</span></label>
+</fieldset>
+</main>
+</body>
+</html>

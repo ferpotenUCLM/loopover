@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontera y visitados · Loopover</title>
+<meta name="description" content="Mira por dentro cómo buscan la anchura y la profundidad, paso a paso.">
+<meta property="og:title" content="Frontera y visitados · Loopover">
+<meta property="og:description" content="Mira por dentro cómo buscan la anchura y la profundidad, paso a paso.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/05.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Frontera y visitados</h1>
+<p class="entrada">Todos los algoritmos de esta práctica son el mismo bucle. Lo único que cambia es a quién le toca el turno.</p>
+
+<p>Un buscador lleva dos listas:</p>
+<ul>
+<li><strong>Frontera</strong>: tableros que ha descubierto pero de los que aún no ha mirado los sucesores. Es la lista de tareas pendientes.</li>
+<li><strong>Visitados</strong>: todos los tableros que ha descubierto alguna vez, para no trabajar dos veces.</li>
+</ul>
+<p>Y repite esto: <strong>saca</strong> un tablero de la frontera, genera sus sucesores (se llama <strong>expandir</strong>) y mete los nuevos en la frontera.</p>
+
+<section class="banco ancho">
+<h2>Avanza paso a paso</h2>
+<div class="mandos izq">
+<div class="selector" role="radiogroup" aria-label="Estrategia" id="estrategia">
+<label><input type="radio" name="e" value="ANCHURA" checked><span>Anchura</span></label>
+<label><input type="radio" name="e" value="PROFUNDIDAD"><span>Profundidad</span></label>
+<label><input type="radio" name="e" value="COSTO_UNIFORME"><span>Coste uniforme</span></label>
+</div>
+</div>
+<p id="regla" style="margin:.8rem 0"></p>
+<div class="dos arriba">
+<div id="mapa"></div>
+<div>
+<p class="prueba" id="paso-titulo"></p>
+<p id="paso-texto" aria-live="polite" style="min-height:5.5em"></p>
+<p style="margin:0"><strong>Frontera</strong> (sale primero el de la izquierda)</p>
+<ol class="cola" id="frontera"></ol>
+<div class="mandos izq"><button class="boton" id="atras">Atrás</button><button class="boton fuerte" id="adelante">Siguiente paso</button><button class="boton" id="auto">Reproducir</button></div>
+</div>
+</div>
+<ul class="leyenda" style="margin-top:1rem">
+<li><i class="cuadro" style="background:var(--accion)"></i>se está expandiendo</li>
+<li><i class="cuadro" style="border:2px dashed var(--columna)"></i>en la frontera</li>
+<li><i class="cuadro" style="background:var(--fila-suave);border:2px solid var(--fila)"></i>ya expandido</li>
+</ul>
+<p>Pulsa cualquier tablero del mapa para empezar desde él.</p>
+</section>
+
+<h2>Compara los tres</h2>
+<p>Mismo tablero de salida, tres estrategias:</p>
+<div class="desplaza"><table><thead><tr><th>Estrategia</th><th class="n">Movimientos</th><th class="n">Expandidos</th><th class="n">Visitados</th></tr></thead><tbody id="comparacion"></tbody></table></div>
+
+<h2>La única línea que cambia</h2>
+<p>Cada nodo tiene un <strong>valor</strong>, y siempre sale el de menor valor. Estas son las claves de las tres estrategias:</p>
+<div class="desplaza"><table>
+<thead><tr><th>Estrategia</th><th>Valor del nodo</th><th>Qué consigue</th></tr></thead>
+<tbody>
+<tr><td>Anchura</td><td>su profundidad</td><td>Mira todo lo que está a 1 paso, luego a 2… Encuentra el camino con menos movimientos.</td></tr>
+<tr><td>Profundidad</td><td>su profundidad con signo menos</td><td>Va siempre hacia el fondo. Necesita un límite para no perderse.</td></tr>
+<tr><td>Coste uniforme</td><td>el coste acumulado, <em>g</em></td><td>Como anchura, pero sirve también si los movimientos no cuestan todos 1.</td></tr>
+</tbody></table></div>
+<p>En el código es literalmente un <code>switch</code>:</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Busqueda.java#L404-L423">src/Busqueda.java, líneas 404 a 423</a></figcaption><pre><code>private void asignarValor(Nodo nodo) {
+    switch (estrategia) {
+        case ANCHURA -&gt; nodo.fijarValor(nodo.profundidad());
+        case PROFUNDIDAD -&gt; nodo.fijarValor(-nodo.profundidad());
+        // valor es int: el coste es entero (en este problema siempre es 1).
+        case COSTO_UNIFORME -&gt; nodo.fijarValor(Math.round(nodo.costoAcumulado()));
+        case VORAZ -&gt; {
+            int h = heuristica.applyAsInt(nodo.bitboard());
+            nodo.fijarHeuristica(h);
+            nodo.fijarValor(h);
+        }
+        case A_ESTRELLA, A_ESTRELLA_ACOTADA -&gt; {
+            int h = heuristica.applyAsInt(nodo.bitboard());
+            nodo.fijarHeuristica(h);
+            long f = Math.round(nodo.costoAcumulado() + peso * h);
+            nodo.fijarValor((int) Math.min(f, Nodo.INFINITO - 1L));
+        }
+        default -&gt; throw new IllegalStateException("Estrategia no soportada: " + estrategia);
+    }
+}</code></pre></figure>
+
+<h2>El bucle, en Java</h2>
+<p>Este es el corazón del programa. Reconoce las piezas: <code>frontera.extraerMejor()</code>, <code>sucesores()</code>, <code>tabla.registrarSiMejor(…)</code> y <code>frontera.insertar(…)</code>.</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Busqueda.java#L176-L231">src/Busqueda.java, líneas 176 a 231</a></figcaption><pre><code>private Nodo buscarGrafo() {
+    final boolean testAlGenerar = estrategia == Estrategia.ANCHURA
+            || estrategia == Estrategia.PROFUNDIDAD
+            || estrategia == Estrategia.VORAZ;
+
+    Nodo raiz = new Nodo(estadoInicial);
+    if (estadoInicial.esResuelto()) {
+        return raiz;
+    }
+    asignarValor(raiz);
+    tabla.registrarSiMejor(raiz.bitboard(), raiz.costoAcumulado());
+    frontera.insertar(raiz);
+
+    while (!frontera.vacia()) {
+        Nodo n = frontera.extraerMejor();
+
+        // Entrada obsoleta: despues de encolarla se hallo un camino mejor.
+        if (n.costoAcumulado() &gt; tabla.mejorValor(n.bitboard())) {
+            continue;
+        }
+        if (!testAlGenerar &amp;&amp; n.bitboard() == BITBOARD_META) {
+            return n;
+        }
+        if (n.profundidad() &gt;= profundidadMaxima) {
+            profundidadAlcanzada = true;
+            continue;
+        }
+
+        expandidos++;
+        for (Sucesor s : n.estado().sucesores()) {
+            if (testAlGenerar) {
+                if (s.estado().esResuelto()) {
+                    return new Nodo(n, s);
+                }
+                // Un hijo en el limite de profundidad no se puede expandir
+                // y no es meta: no merece ocupar frontera ni tabla.
+                if (n.profundidad() + 1 &gt;= profundidadMaxima) {
+                    profundidadAlcanzada = true;
+                    continue;
+                }
+            }
+            float g = n.costoAcumulado() + s.costo();
+            if (!tabla.registrarSiMejor(s.estado().bitboard(), g)) {
+                continue;
+            }
+            if (maxVisitados &gt; 0 &amp;&amp; tabla.tamano() &gt;= maxVisitados) {
+                limiteAlcanzado = true;
+                return null;
+            }
+            Nodo hijo = new Nodo(n, s);
+            asignarValor(hijo);
+            frontera.insertar(hijo);
+        }
+    }
+    return null;
+}</code></pre></figure>
+
+<details class="fondo"><summary>Más a fondo: ¿cuándo se pregunta si es la meta?</summary><div>
+<p>Hay dos momentos posibles: al <strong>generar</strong> un sucesor o al <strong>extraerlo</strong> de la frontera.</p>
+<ul>
+<li>En anchura se puede preguntar al generar. El primer camino que llega ya es el más corto, y te ahorras expandir un nivel entero.</li>
+<li>En coste uniforme y en A* hay que esperar a extraerlo. El primer camino que <em>descubre</em> la meta puede no ser el más barato. El primero que la <em>extrae</em>, sí.</li>
+</ul>
+<p>Compara en la tabla de arriba anchura y coste uniforme: la solución mide lo mismo, pero coste uniforme expande más.</p>
+</div></details>
+<details class="fondo"><summary>Más a fondo: por qué visitados guarda un número y no un «sí»</summary><div>
+<p>La tabla recuerda el <strong>mejor coste</strong> con el que se ha llegado a cada tablero. Si más tarde aparece un camino más barato, se vuelve a abrir. Imprescindible en profundidad: un tablero visto primero a profundidad 9 puede reaparecer a profundidad 3, y entonces quedan muchos más pasos por delante.</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Visitados.java#L31-L37">src/Visitados.java, líneas 31 a 37</a></figcaption><pre><code>public boolean registrarSiMejor(long estado, float valor) {
+    if (valor &lt; mapa.get(estado)) {
+        mapa.put(estado, valor);
+        return true;
+    }
+    return false;
+}</code></pre></figure>
+</div></details>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>Cambias el valor del nodo de <code>profundidad</code> a <code>-profundidad</code>. ¿Qué obtienes?</legend>
+  <label data-porque="La dirección no cambia; cambia quién sale antes."><input type="radio"> <span>Una anchura que empieza por la meta</span></label>
+  <label data-porque="El más profundo tiene el valor más pequeño, así que sale el primero."><input type="radio"> <span>Una búsqueda en profundidad</span></label>
+  <label data-porque="El valor es un &lt;code&gt;int&lt;/code&gt;, y puede ser negativo."><input type="radio"> <span>Un error, porque no hay valores negativos</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>¿Qué pasa si no guardas los visitados?</legend>
+  <label data-porque="Al contrario: harías mucho más trabajo."><input type="radio"> <span>Nada, solo ahorra memoria</span></label>
+  <label data-porque="Al mapa se vuelve por muchos caminos. En el de 2 × 2, tres veces el mismo movimiento te devuelve al principio."><input type="radio"> <span>Expandes los mismos tableros una y otra vez</span></label>
+  <label data-porque="Lo seguiría encontrando, pero con muchísimo más trabajo."><input type="radio"> <span>La anchura deja de encontrar el camino más corto</span></label>
+</fieldset>
+</main>
+</body>
+</html>

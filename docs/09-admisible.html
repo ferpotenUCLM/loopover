@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Puedo fiarme de la pista? · Loopover</title>
+<meta name="description" content="Qué es una heurística admisible y cómo cazar a las que exageran.">
+<meta property="og:title" content="¿Puedo fiarme de la pista? · Loopover">
+<meta property="og:description" content="Qué es una heurística admisible y cómo cazar a las que exageran.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/09.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>¿Puedo fiarme de la pista?</h1>
+<p class="entrada">Hay pistas optimistas y pistas exageradas. Solo con las optimistas puedes garantizar la solución más corta.</p>
+
+<p>Una heurística es <strong>admisible</strong> si nunca dice un número mayor que la verdad. Puede quedarse corta todo lo que quiera, pero no puede pasarse ni una sola vez.</p>
+<div class="idea"><p><strong>Por qué importa.</strong> Imagina que el mejor camino pasa por un tablero que está a 2 pasos, y la pista dice «a 9». El buscador lo deja para el final y se queda con un camino peor que apareció antes.</p></div>
+
+<section class="banco ancho">
+<h2>Caza a la mentirosa</h2>
+<p>Elige una heurística. La página calculará la distancia real de <strong>todos</strong> los tableros que están a 4 movimientos o menos, que son 1 003 497, y la comparará con lo que dice la pista. Primero apuesta: ¿exagerará alguna vez?</p>
+<div class="mandos izq" id="heuristicas"></div>
+<p class="estado-info" id="veredicto" aria-live="polite"></p>
+<div id="matriz" class="desplaza"></div>
+<div class="dos" id="ejemplo" hidden style="margin-top:1rem">
+<div id="culpable"></div>
+<div><p class="prueba">El primer tablero que la delata</p><p id="culpable-texto"></p><div class="mandos izq"><button class="boton" id="resolverlo">Ver cómo se resuelve</button></div></div>
+</div>
+</section>
+
+<h2>Lo que habrás encontrado</h2>
+<div class="desplaza"><table>
+<thead><tr><th>Heurística</th><th>¿Admisible?</th><th>Cómo se sabe</th></tr></thead>
+<tbody>
+<tr><td><code>MANHATTAN</code></td><td>No</td><td>Ya falla a distancia 1: dice 8.</td></tr>
+<tr><td><code>MANHATTAN_ADMISIBLE</code></td><td>Sí</td><td>Por el razonamiento de la lección 08: cada suma baja 4 como mucho.</td></tr>
+<tr><td><code>PERMUTACIONES</code></td><td>No</td><td>Acierta en todos los tableros a 3 pasos o menos. A distancia 4 exagera en 512 de 970 696.</td></tr>
+</tbody></table></div>
+<p>El caso de <code>PERMUTACIONES</code> es el que más enseña. Si hubieras probado unos miles de tableros al azar, habrías dicho que es admisible. <strong>Que no encuentres un fallo no demuestra que no exista.</strong> Un solo contraejemplo, en cambio, zanja la cuestión.</p>
+<p>Las pruebas del proyecto hacen algo parecido: calculan la distancia real de más de 500 000 tableros y comprueban que ninguna heurística admisible la supera.</p>
+
+<h2>Dos admisibles: ¿cuál es mejor?</h2>
+<p>La que dé el número <strong>más alto</strong>, porque se acerca más a la verdad sin pasarse. Se dice que está <strong>más informada</strong>. Por eso tiene sentido combinar varias con el máximo: si ninguna exagera, la mayor tampoco.</p>
+<p>Con la suma no vale. Dos pistas que cuentan los mismos movimientos los contarían dos veces.</p>
+<div class="desplaza"><table>
+<thead><tr><th>Combinación de dos admisibles</th><th>¿Sigue siendo admisible?</th></tr></thead>
+<tbody><tr><td>máx(h₁, h₂)</td><td>Siempre</td></tr><tr><td>h₁ + h₂</td><td>Solo si ningún movimiento cuenta en las dos</td></tr></tbody></table></div>
+
+<details class="fondo"><summary>Más a fondo: consistencia</summary><div>
+<p>Hay una propiedad más exigente: que <em>h</em> no baje más de 1 por movimiento. Se llama <strong>consistencia</strong> o monotonía. Con ella, la primera vez que A* expande un tablero ya ha llegado por el mejor camino.</p>
+<p><code>MANHATTAN_ADMISIBLE</code> la cumple, porque cada suma baja 4 como mucho y al dividir entre 4 baja 1 como mucho. El programa no se apoya en ello: guarda el mejor coste de cada tablero y lo reabre si aparece un camino mejor, así que le basta con que sea admisible.</p>
+</div></details>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="0"><legend>Una heurística dice siempre 0. ¿Es admisible?</legend>
+  <label data-porque="Nunca exagera. Con ella, A* se comporta como coste uniforme."><input type="radio"> <span>Sí, pero no aporta nada</span></label>
+  <label data-porque="Admisible no significa exacta: significa que no se pasa."><input type="radio"> <span>No, porque se equivoca casi siempre</span></label>
+  <label data-porque="Se exige que no exagere en ningún tablero, y 0 no exagera nunca."><input type="radio"> <span>Solo si el tablero está resuelto</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="0"><legend>Tienes h₁ = 3 y h₂ = 5, las dos admisibles. La distancia real…</legend>
+  <label data-porque="Ninguna se pasa, así que la verdad es al menos la mayor de las dos."><input type="radio"> <span>…es 5 o más</span></label>
+  <label data-porque="Sumarlas solo valdría si no contaran los mismos movimientos."><input type="radio"> <span>…es 8</span></label>
+  <label data-porque="Puede ser mucho mayor que 5."><input type="radio"> <span>…está entre 3 y 5</span></label>
+</fieldset>
+</main>
+</body>
+</html>

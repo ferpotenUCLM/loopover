@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resolver medio puzzle antes · Loopover</title>
+<meta name="description" content="Pattern Databases: calcula de antemano la distancia de unas pocas fichas y consúltala al instante.">
+<meta property="og:title" content="Resolver medio puzzle antes · Loopover">
+<meta property="og:description" content="Pattern Databases: calcula de antemano la distancia de unas pocas fichas y consúltala al instante.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/13.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Resolver medio puzzle antes</h1>
+<p class="entrada">¿Y si te olvidas de casi todas las fichas y resuelves solo unas pocas? Ese puzzle es pequeño, se puede resolver entero, y su respuesta sirve de pista para el grande.</p>
+
+<h2>1. Tapa las fichas que no te importan</h2>
+<p>Elige unas pocas fichas. Ese grupo se llama <strong>patrón</strong>. Las demás se vuelven anónimas.</p>
+<section class="banco ancho">
+<div class="dos arriba">
+<div id="tablero"></div>
+<div>
+<p class="prueba">Tu patrón</p>
+<div class="fichas-elige" id="elige"></div>
+<p class="estado-mal" id="aviso" aria-live="polite"></p>
+<div class="mandos izq" style="margin:1rem 0"><button class="boton" data-patron="0,1,2,3">Primera fila</button><button class="boton" data-patron="0,5,10,15">Diagonal</button><button class="boton" data-patron="0,2,4,6,8,10">Seis pares</button><button class="boton" data-patron="L">La L</button></div>
+<label class="mandos izq"><input type="checkbox" id="destapar"> <span>Destapar las demás</span></label>
+<div class="mandos izq" style="margin-top:.8rem"><button class="boton" id="mezcla">Mezclar</button></div>
+</div>
+</div>
+</section>
+<p>Colocar solo esas fichas nunca cuesta <em>más</em> que colocarlas todas. Por eso la distancia del patrón es una heurística <strong>admisible</strong>, sin tener que demostrar nada más.</p>
+
+<h2>2. Empuja el tablero para ahorrar</h2>
+<p>El tablero es un dónut y los 32 movimientos son iguales en todas partes. Si empujas <em>todo</em> el tablero una fila hacia abajo, las distancias entre las fichas no cambian. Así que siempre puedes empujar hasta que la ficha más pequeña del patrón esté en su casilla.</p>
+<section class="banco ancho">
+<p id="traslada" aria-live="polite"></p>
+<div style="display:grid;grid-template-columns:repeat(4,1.65rem);gap:.3rem;width:max-content" id="normalizado"></div>
+<div class="cifras"><div class="cifra"><small>Casos que quedan: <span id="tam-formula"></span></small><b id="tam"></b></div></div>
+<p style="margin:0">La primera ficha ya no cuenta. La segunda tiene 15 casillas posibles, la tercera 14… Sin este truco habría 16 veces más.</p>
+</section>
+
+<h2>3. Convierte la posición en un número de fila</h2>
+<p>La tabla es una lista larguísima. Hace falta saber en qué puesto está cada caso, sin huecos y sin repetir. Se hace con el <strong>código de Lehmer</strong>:</p>
+<ol>
+<li>Coge las fichas del patrón en orden. La fija no cuenta.</li>
+<li>Su <strong>dígito</strong> es su casilla menos cuántas casillas anteriores están ya ocupadas. Es decir: qué número hace entre las libres.</li>
+<li>Multiplica cada dígito por su <strong>coeficiente</strong> y súmalo todo.</li>
+</ol>
+<section class="banco ancho">
+<div class="desplaza"><table><thead><tr><th>Ficha</th><th class="n">Casilla</th><th class="n">Ocupadas antes</th><th class="n">Dígito</th><th class="n">Coeficiente</th><th class="n">Aporta</th></tr></thead><tbody id="lehmer"></tbody></table></div>
+<div class="cifras"><div class="cifra"><small>Puesto en la tabla</small><b id="indice"></b></div><div class="cifra"><small>Distancia del patrón</small><b id="valor"></b></div><div class="cifra"><small>Manhattan admisible</small><b id="valor-adm"></b></div></div>
+<p style="margin:0">Mueve el tablero de arriba y mira cómo cambian los números.</p>
+</section>
+<p>Es como un reloj: las horas valen 3600 segundos porque detrás caben 60 minutos de 60 segundos. Aquí cada coeficiente es el número de formas de colocar las fichas que vienen después.</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/PBD.java#L244-L254">src/PBD.java, líneas 244 a 254</a></figcaption><pre><code>public int calcularIndice(long normalizado) {
+    int ocupadas = 1 &lt;&lt; piezas[0];
+    int indice = 0;
+    for (int i = 1; i &lt; piezas.length; i++) {
+        int casilla = localizarPieza(normalizado, piezas[i]);
+        int digito = casilla - Integer.bitCount(ocupadas &amp; ((1 &lt;&lt; casilla) - 1));
+        indice += digito * coefs[i - 1];
+        ocupadas |= 1 &lt;&lt; casilla;
+    }
+    return indice;
+}</code></pre></figure>
+<details class="fondo"><summary>Más a fondo: la fórmula del coeficiente</summary><div>
+<p>Para un patrón de <em>k</em> fichas, el coeficiente de la ficha número <em>i</em> (contando desde 0 y sin la fija) es <strong>P(14 − i, k − 2 − i)</strong>, donde P(n, r) = n · (n − 1) · … con <em>r</em> factores.</p>
+<p>Comprobación con 8 fichas: 2 162 160, 154 440, 11 880, 990, 90, 9 y 1. Si te sale <em>k</em> − 1 − <em>i</em> en algún apunte, da un factor de más y el índice se sale de la tabla.</p>
+</div></details>
+
+<h2>4. Rellena la tabla desde la meta</h2>
+<p>Una anchura que empieza en la meta y va <strong>hacia atrás</strong>, con los movimientos inversos. Así cada caso queda anotado con su distancia <em>hasta</em> la meta. Recuerda la lección 02: hacia delante saldría otra cosa.</p>
+<section class="banco ancho">
+<div class="mandos izq"><button class="boton fuerte" id="generar">Generar mi tabla</button></div>
+<p class="estado-info" id="generar-info" aria-live="polite"></p>
+<div id="niveles"></div>
+<div id="uso" hidden>
+<p class="prueba">¿Sirve de algo? Ponla a prueba</p>
+<p>Antes de pulsar, apuesta: ¿ganará tu tabla a Manhattan admisible?</p>
+<div class="mandos izq"><button class="boton fuerte" id="probar">Hacer la carrera</button></div>
+<p class="estado-info" id="probar-info" aria-live="polite"></p>
+<div id="comparar"></div>
+</div>
+</section>
+<p>Prueba primero con 4 fichas y luego con 6. Con más fichas la tabla crece mucho y la pista mejora. Ese es el trato: <strong>memoria a cambio de tiempo</strong>.</p>
+<p class="idea">La sorpresa: una sola tabla pequeña suele <strong>perder</strong>. Sabe mucho de unas pocas fichas y nada de las demás, mientras que Manhattan admisible mira las 16. La salida es preguntar a <strong>varias tablas</strong> que cubran más fichas y quedarse con la respuesta mayor. Sigue siendo admisible, porque ninguna de ellas exagera.</p>
+
+<h2>5. Las tablas del programa</h2>
+<p>El proyecto usa tres, demasiado grandes para una página web:</p>
+<div class="desplaza"><table>
+<thead><tr><th>Patrón</th><th>Fichas</th><th class="n">Entradas</th><th class="n">Distancia máxima</th></tr></thead>
+<tbody>
+<tr><td>Pares</td><td><span class="fichita mini f0">00</span> <span class="fichita mini f0">02</span> <span class="fichita mini f1">04</span> <span class="fichita mini f1">06</span> <span class="fichita mini f2">08</span> <span class="fichita mini f2">10</span> <span class="fichita mini f3">12</span> <span class="fichita mini f3">14</span></td><td class="n">32 432 400</td><td class="n">7</td></tr>
+<tr><td>Impares</td><td><span class="fichita mini f0">01</span> <span class="fichita mini f0">03</span> <span class="fichita mini f1">05</span> <span class="fichita mini f1">07</span> <span class="fichita mini f2">09</span> <span class="fichita mini f2">11</span> <span class="fichita mini f3">13</span> <span class="fichita mini f3">15</span></td><td class="n">32 432 400</td><td class="n">7</td></tr>
+<tr><td>L</td><td><span class="fichita mini f0">00</span> <span class="fichita mini f0">01</span> <span class="fichita mini f0">02</span> <span class="fichita mini f0">03</span> <span class="fichita mini f1">04</span> <span class="fichita mini f2">08</span> <span class="fichita mini f3">12</span></td><td class="n">3 603 600</td><td class="n">6</td></tr>
+</tbody></table></div>
+<section class="banco ancho"><div id="reales"></div></section>
+<p>Se consultan las tres y se toma el máximo: <code>PBD_8_L = máx(pares, impares, L)</code>. Es la mejor heurística admisible del proyecto. Sumarlas (<code>PBD_8_SUMA</code>) no es admisible, porque un mismo movimiento mueve a la vez fichas pares e impares y lo contarías dos veces.</p>
+<p>También se ve su límite. Casi todas las entradas valen 5 o 6, así que en un tablero difícil la pista dice «6» esté a 8 o a 10. Por eso el trabajo vuelve a dispararse a partir de distancia 8.</p>
+
+<details class="fondo"><summary>Más a fondo: encontrar una ficha sin recorrer el tablero</summary><div>
+<p>Para calcular el índice hay que saber dónde está cada ficha. En vez de mirar las 16 casillas, se miran todas a la vez dentro del <code>long</code>. Esta técnica se llama <strong>SWAR</strong>:</p>
+<ol>
+<li>Repite la ficha en los 16 grupos de 4 bits: <code>pieza * 0x1111…</code>.</li>
+<li>Haz XOR con el tablero. El grupo donde estaba la ficha queda a cero.</li>
+<li>Una suma y unas máscaras encienden un bit solo en el grupo que vale cero.</li>
+<li><code>numberOfTrailingZeros</code> dice en qué posición está.</li>
+</ol>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/PBD.java#L237-L241">src/PBD.java, líneas 237 a 241</a></figcaption><pre><code>public static int localizarPieza(long tablero, int pieza) {
+    long x = tablero ^ (pieza * UNOS);
+    long y = ~(((x &amp; SIETES) + SIETES) | x | SIETES);
+    return Long.numberOfTrailingZeros(y) &gt;&gt;&gt; 2;
+}</code></pre></figure>
+</div></details>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>¿Por qué la distancia de un patrón nunca exagera?</legend>
+  <label data-porque="Que sea exacta para el patrón no bastaría."><input type="radio"> <span>Porque se calcula con mucha precisión</span></label>
+  <label data-porque="Así que cuesta igual o más que colocar solo esas."><input type="radio"> <span>Porque resolver el tablero entero también coloca esas fichas</span></label>
+  <label data-porque="Es la pista correcta, pero falta el porqué."><input type="radio"> <span>Porque hay menos fichas</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>La ficha del patrón está en la casilla 9. Antes de ella están ocupadas la 0 y la 4. ¿Cuál es su dígito?</legend>
+  <label data-porque="Falta descontar las casillas ocupadas."><input type="radio"> <span>9</span></label>
+  <label data-porque="9 − 2. Hace el número 7 entre las casillas libres, contando desde 0."><input type="radio"> <span>7</span></label>
+  <label data-porque="Las ocupadas se restan."><input type="radio"> <span>11</span></label>
+</fieldset>
+</main>
+</body>
+</html>

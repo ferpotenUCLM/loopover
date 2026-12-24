@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retos · Loopover</title>
+<meta name="description" content="Resuelve tableros con el menor número de movimientos.">
+<meta property="og:title" content="Retos · Loopover">
+<meta property="og:description" content="Resuelve tableros con el menor número de movimientos.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/03.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Retos: juega de verdad</h1>
+<p class="entrada">Cada tablero tiene escrito el mínimo de movimientos con el que se puede resolver. Está calculado, así que no se puede bajar de ahí.</p>
+
+<section class="banco ancho">
+<div class="niveles" id="niveles" role="group" aria-label="Retos"></div>
+<div class="dos" style="margin-top:1.25rem">
+<div id="reto"></div>
+<div>
+<p class="prueba" id="reto-titulo"></p>
+<div class="cifras">
+<div class="cifra"><small>Movimientos</small><b id="reto-mov">0</b></div>
+<div class="cifra"><small>Mínimo posible</small><b id="reto-min"></b></div>
+</div>
+<div class="mandos izq"><button class="boton fuerte" id="pista">Dame una pista</button><button class="boton" id="siguiente">Siguiente reto</button></div>
+<p class="estado-info" id="reto-info" aria-live="polite"></p>
+<p style="margin-top:1rem">Tres estrellas: el mínimo y sin pistas. Dos: hasta 3 movimientos más, o con pistas. Una: resuelto.</p>
+</div>
+</div>
+</section>
+
+<h2>Trucos que funcionan</h2>
+<ul>
+<li><strong>Con 1 movimiento</strong>, busca la fila y la columna que están descolocadas. La casilla donde se cruzan es la que tienes que tocar.</li>
+<li><strong>Con 2</strong>, prueba cada primer movimiento que deje el tablero en el caso anterior.</li>
+<li><strong>Con 3 o más</strong> necesitas probar mucho y recordar lo que ya has probado. Eso es justo lo que sabe hacer un ordenador.</li>
+</ul>
+
+<h2>Lo que acabas de sentir tiene nombre</h2>
+<div class="desplaza"><table>
+<thead><tr><th>Lo que has hecho</th><th>Cómo se llama en IA</th><th>Lección</th></tr></thead>
+<tbody>
+<tr><td>Imaginar cómo quedaría el tablero tras cada movimiento</td><td>Generar los <strong>sucesores</strong></td><td><a href="04-estados.html">04</a></td></tr>
+<tr><td>Recordar qué te queda por probar</td><td>La <strong>frontera</strong></td><td><a href="05-frontera.html">05</a></td></tr>
+<tr><td>No repetir tableros que ya has visto</td><td>Los <strong>visitados</strong></td><td><a href="05-frontera.html">05</a></td></tr>
+<tr><td>Decir «este tablero pinta mejor»</td><td>Una <strong>heurística</strong></td><td><a href="08-heuristicas.html">08</a></td></tr>
+</tbody></table></div>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>Si pruebas a ciegas todas las secuencias de 3 movimientos, ¿cuántas son?</legend>
+  <label data-porque="En cada paso vuelves a tener 32 opciones, así que se multiplica."><input type="radio"> <span>32 × 3 = 96</span></label>
+  <label data-porque="Y con 5 movimientos ya son más de 33 millones."><input type="radio"> <span>32 × 32 × 32 = 32 768</span></label>
+  <label data-porque="Es al revés: 32 opciones, tres veces."><input type="radio"> <span>3 elevado a 32</span></label>
+</fieldset>
+</main>
+</body>
+</html>

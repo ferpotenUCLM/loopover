@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu primer movimiento · Loopover</title>
+<meta name="description" content="Toca una ficha y descubre qué cambia en el tablero.">
+<meta property="og:title" content="Tu primer movimiento · Loopover">
+<meta property="og:description" content="Toca una ficha y descubre qué cambia en el tablero.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/00.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Tu primer movimiento</h1>
+<p class="entrada">Toca una ficha y mira qué pasa. Cuando termines, sabrás predecir cualquier movimiento antes de hacerlo.</p>
+
+<section class="banco ancho">
+<div class="dos">
+<div id="tablero"></div>
+<div>
+<p class="prueba">Tres cosas que probar</p>
+<ol id="misiones">
+<li>Toca una ficha cualquiera del centro.</li>
+<li>Elige el sentido <strong>−</strong> y toca otra.</li>
+<li>Con el sentido <strong>+</strong>, toca una ficha de la columna de la derecha. ¿Por dónde vuelve la que se sale?</li>
+</ol>
+<p>También puedes <strong>arrastrar</strong> la ficha: a la derecha o abajo es <strong>+</strong>; a la izquierda o arriba, <strong>−</strong>.</p>
+<p class="estado-ok" id="misiones-ok" aria-live="polite"></p>
+</div>
+</div>
+</section>
+
+<h2>Qué acabas de ver</h2>
+<p>Hay 16 fichas, de la <span class="fichita mini f0">00</span> a la <span class="fichita mini f3">15</span>, y ningún hueco. Cada vez que tocas una casilla pasan <strong>dos cosas seguidas</strong>:</p>
+<ol>
+<li>La <span class="txt-fila">fila</span> de esa casilla avanza un puesto.</li>
+<li>La <span class="txt-columna">columna</span> de esa casilla avanza un puesto, con la fila ya cambiada.</li>
+</ol>
+<p>Los bordes están conectados. Lo que sale por la derecha entra por la izquierda, y lo que sale por abajo entra por arriba. Un tablero así se llama <strong>toro</strong>: tiene la forma de un dónut.</p>
+
+<h3>Cómo leer una ficha</h3>
+<ul>
+<li>El <strong>color</strong> dice a qué fila tiene que ir.</li>
+<li>El <strong>punto oscuro</strong> dice a qué columna.</li>
+<li>El <strong>borde blanco</strong> dice que ya está en su sitio.</li>
+</ul>
+<p>El objetivo es que la ficha <span class="fichita mini f0">00</span> esté en la casilla 0, la <span class="fichita mini f0">01</span> en la casilla 1, y así hasta la <span class="fichita mini f3">15</span>.</p>
+
+<h2>Cada movimiento tiene nombre</h2>
+<p>Se escribe con tres caracteres: <strong>fila, columna y signo</strong>. Filas y columnas se cuentan desde 0.</p>
+<div class="desplaza"><table>
+<thead><tr><th>Nombre</th><th>Primero</th><th>Después</th></tr></thead>
+<tbody>
+<tr><td><code>02+</code></td><td>fila 0 a la derecha</td><td>columna 2 hacia abajo</td></tr>
+<tr><td><code>21-</code></td><td>fila 2 a la izquierda</td><td>columna 1 hacia arriba</td></tr>
+</tbody></table></div>
+<p>Con 4 filas, 4 columnas y 2 signos salen <strong>4 × 4 × 2 = 32 movimientos</strong>. No hay más. En IA los llamaremos <strong>acciones</strong>.</p>
+
+<section class="banco ancho">
+<h2>Juego: ¿dónde acaba?</h2>
+<div class="dos">
+<div id="adivina"></div>
+<div>
+<p class="prueba" id="pregunta-adivina" aria-live="polite"></p>
+<p>Piénsalo en dos pasos: primero la fila y después la columna. Toca la casilla donde crees que terminará la ficha.</p>
+<p class="estado-info" id="resultado-adivina" aria-live="polite"></p>
+<div class="mandos izq" style="margin-top:1rem"><button class="boton fuerte" id="otra">Otra pregunta</button></div>
+<div class="cifras"><div class="cifra"><small>Aciertos seguidos</small><b id="racha">0</b></div><div class="cifra"><small>Mejor racha</small><b id="mejor">0</b></div></div>
+</div>
+</div>
+</section>
+
+<h2>Así lo escribe el programa</h2>
+<p>El programa Java recibe el tablero como un texto de 32 cifras, dos por casilla, leyendo por filas. Mueve el tablero de arriba y mira cómo cambia:</p>
+<p><code id="texto-tablero">00010203040506070809101112131415</code></p>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>¿Qué hace la acción <code>13-</code>?</legend>
+  <label data-porque="El signo − va a la izquierda y hacia arriba."><input type="radio"> <span>Fila 1 a la derecha y luego columna 3 hacia abajo</span></label>
+  <label data-porque="Primero la fila, después la columna, y el mismo signo para las dos."><input type="radio"> <span>Fila 1 a la izquierda y luego columna 3 hacia arriba</span></label>
+  <label data-porque="El primer número siempre es la fila."><input type="radio"> <span>Columna 1 hacia arriba y luego fila 3 a la izquierda</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>Una ficha está en la fila 2, columna 3. Haces <code>21+</code>. ¿Dónde acaba?</legend>
+  <label data-porque="Está en la fila 2, así que se mueve."><input type="radio"> <span>Fila 2, columna 3: no se mueve</span></label>
+  <label data-porque="Sale por la derecha y entra por la izquierda. La columna que gira después es la 1, y ya no la toca."><input type="radio"> <span>Fila 2, columna 0</span></label>
+  <label data-porque="Eso sería mover la columna 3, y aquí se mueve la 1."><input type="radio"> <span>Fila 3, columna 3</span></label>
+</fieldset>
+</main>
+</body>
+</html>

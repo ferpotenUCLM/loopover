@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A* paso a paso · Loopover</title>
+<meta name="description" content="Mira crecer el árbol de A* y entiende f = g + h.">
+<meta property="og:title" content="A* paso a paso · Loopover">
+<meta property="og:description" content="Mira crecer el árbol de A* y entiende f = g + h.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/10.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>A* paso a paso</h1>
+<p class="entrada">A* se pronuncia «A estrella». Suma lo que ya has gastado y lo que crees que falta, y sigue siempre por lo más prometedor.</p>
+
+<div class="cifras">
+<div class="cifra"><small><strong>g</strong>: lo que llevas</small><b>exacto</b></div>
+<div class="cifra"><small><strong>h</strong>: lo que crees que falta</small><b>estimado</b></div>
+<div class="cifra"><small><strong>f</strong> = g + h</small><b>total previsto</b></div>
+</div>
+<p>De todos los tableros de la frontera, A* expande el de menor <strong>f</strong>. Si dos empatan, el que llegó antes.</p>
+
+<section class="banco ancho">
+<h2>Mira crecer el árbol</h2>
+<div class="mandos izq">
+<label class="campo-f">Distancia<select id="distancia"><option>2</option><option selected>3</option><option>4</option></select></label>
+<label class="campo-f">Estrategia<select id="estrategia"><option value="A_ESTRELLA">A*: g + h</option><option value="VORAZ">Voraz: solo h</option><option value="COSTO_UNIFORME">Coste uniforme: solo g</option></select></label>
+<label class="campo-f">Heurística<select id="heuristica"><option value="MANHATTAN_ADMISIBLE">Manhattan admisible</option><option value="MANHATTAN">Manhattan</option><option value="TABLAS">Dos tablas de 6 fichas</option></select></label>
+<label class="campo-f">Peso de h: <span id="peso-valor">1</span><input type="range" id="peso" min="1" max="3" step="0.5" value="1"></label>
+<button class="boton" id="otro" style="align-self:end">Otro tablero</button>
+</div>
+<p id="resumen" class="estado-info" aria-live="polite"></p>
+<div class="arbol" id="arbol" tabindex="0" role="img" aria-label="Árbol de los tableros expandidos" style="margin:1rem 0"></div>
+<div class="mandos izq"><button class="boton" id="atras">Atrás</button><button class="boton fuerte" id="adelante">Siguiente paso</button><button class="boton" id="auto">Reproducir</button><button class="boton" id="final">Ir al final</button></div>
+<div class="dos arriba" style="margin-top:1.25rem">
+<div id="nodo"></div>
+<div>
+<p class="prueba" id="nodo-titulo"></p>
+<div class="cifras"><div class="cifra"><small>g</small><b id="g"></b></div><div class="cifra"><small>h</small><b id="h"></b></div><div class="cifra"><small>f</small><b id="f"></b></div></div>
+<p style="margin-bottom:.3rem"><strong>Lo que espera en la frontera</strong></p>
+<div id="frontera"></div>
+</div>
+</div>
+</section>
+
+<h2>Tres experimentos</h2>
+<ol>
+<li><strong>Quita la pista.</strong> Pon «Coste uniforme» y avanza. Se extiende en todas direcciones y a los 60 pasos ni se ha acercado.</li>
+<li><strong>Mejora la pista.</strong> Con distancia 4, compara «Manhattan admisible» con «Dos tablas de 6 fichas», que verás en la lección 13. Medido en 40 tableros, el total de expandidos bajó de 1104 a 226.</li>
+<li><strong>Exagera.</strong> Con «Manhattan admisible», sube el peso a 3. Medido en 150 tableros a distancia 4, expandió menos en 96 y más en 43: tener prisa no siempre compensa. Más lejos, además, la solución puede alargarse.</li>
+</ol>
+
+<h2>La familia completa cabe en una fórmula</h2>
+<p>El programa calcula <strong>f = g + w · h</strong>. Cambiando los ingredientes aparecen todos los algoritmos:</p>
+<div class="desplaza"><table>
+<thead><tr><th>Quieres…</th><th>Valor</th><th>Algoritmo</th><th>¿Solución más corta?</th></tr></thead>
+<tbody>
+<tr><td>No usar pistas</td><td>g</td><td>Coste uniforme</td><td>Sí</td></tr>
+<tr><td>Equilibrio</td><td>g + h</td><td>A*</td><td>Sí, si h es admisible</td></tr>
+<tr><td>Prisa</td><td>g + w · h, con w &gt; 1</td><td>A* con peso</td><td>Con h admisible, como mucho w veces la mejor</td></tr>
+<tr><td>Solo pistas</td><td>h</td><td>Voraz</td><td>Sin garantía</td></tr>
+</tbody></table></div>
+
+<h2>Por qué A* no se equivoca</h2>
+<p>Supón que A* saca de la frontera una solución de coste 7 y que existe otra de coste 5. Algún tablero del camino bueno sigue en la frontera. Como <em>h</em> no exagera, su <em>f</em> es 5 como mucho. Pero A* siempre saca el menor <em>f</em>, y 5 es menor que 7: ese habría salido antes. Contradicción.</p>
+<p>El razonamiento necesita dos cosas: que <em>h</em> sea admisible y que la meta se compruebe <strong>al extraerla</strong>, no al descubrirla. En el código es esta línea del bucle:</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Busqueda.java#L196-L198">src/Busqueda.java, líneas 196 a 198</a></figcaption><pre><code>if (!testAlGenerar &amp;&amp; n.bitboard() == BITBOARD_META) {
+    return n;
+}</code></pre></figure>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>En la frontera hay un tablero con g = 4, h = 2 y otro con g = 1, h = 4. ¿Cuál expande A*?</legend>
+  <label data-porque="Eso haría la búsqueda voraz, que solo mira h."><input type="radio"> <span>El primero, porque le falta menos</span></label>
+  <label data-porque="A* mira el total: lo gastado más lo que falta."><input type="radio"> <span>El segundo, porque f vale 5 frente a 6</span></label>
+  <label data-porque="Eso haría coste uniforme, que solo mira g."><input type="radio"> <span>El segundo, porque lleva menos pasos</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>A* descubre la meta entre los sucesores de un tablero. ¿Qué debe hacer?</legend>
+  <label data-porque="Ese camino puede no ser el más corto."><input type="radio"> <span>Terminar: ya la tiene</span></label>
+  <label data-porque="Cuando le toque salir, será seguro que no hay nada mejor."><input type="radio"> <span>Meterla en la frontera y seguir</span></label>
+  <label data-porque="Perderías los caminos que podrían ser más cortos."><input type="radio"> <span>Borrar la frontera</span></label>
+</fieldset>
+</main>
+</body>
+</html>

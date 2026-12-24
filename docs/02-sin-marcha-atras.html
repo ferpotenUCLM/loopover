@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No hay marcha atrás · Loopover</title>
+<meta name="description" content="Deshacer un movimiento cuesta cinco. Compruébalo jugando.">
+<meta property="og:title" content="No hay marcha atrás · Loopover">
+<meta property="og:description" content="Deshacer un movimiento cuesta cinco. Compruébalo jugando.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/02.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>No hay marcha atrás</h1>
+<p class="entrada">He hecho un solo movimiento sobre el tablero resuelto. ¿Cuántos necesitas tú para arreglarlo?</p>
+
+<section class="banco ancho">
+<div class="dos">
+<div id="deshaz"></div>
+<div>
+<p class="prueba">Deshaz el movimiento <code>00+</code></p>
+<p>Inténtalo un rato. Si te atascas, pide la solución: es la más corta que existe.</p>
+<div class="cifras"><div class="cifra"><small>Movimientos</small><b id="llevas">0</b></div><div class="cifra"><small>Fichas en su sitio</small><b id="bien">9 de 16</b></div></div>
+<div class="mandos izq"><button class="boton fuerte" id="solucion">Enséñame la solución más corta</button></div>
+<p class="estado-info" id="deshaz-info" aria-live="polite"></p>
+</div>
+</div>
+</section>
+
+<p>Hacer el movimiento costó 1. Deshacerlo cuesta <strong>5</strong>, y con los otros 31 movimientos pasa lo mismo.</p>
+
+<h2>¿Por qué no existe el movimiento contrario?</h2>
+<p>El contrario de «ponerse el calcetín y luego el zapato» es «quitarse el zapato y luego el calcetín». Se deshace <strong>en orden inverso</strong>. El contrario de «fila y luego columna» es «columna y luego fila», y el juego no lo permite.</p>
+<p>Puedes probar a fuerza bruta. Aquí están las 32 acciones aplicadas al tablero de arriba, y el número de fichas que deja cada una en su sitio. Para resolverlo haría falta un 16.</p>
+<section class="banco ancho"><div id="las32" class="grafico"></div></section>
+
+<h2>Prueba: repite siempre lo mismo</h2>
+<section class="banco ancho">
+<div class="dos">
+<div id="repite"></div>
+<div>
+<p class="prueba">Toca una casilla y se repetirá hasta volver al principio</p>
+<p id="repite-info" aria-live="polite">¿Cuántas veces crees que hacen falta?</p>
+</div>
+</div>
+</section>
+<p>Son siempre <strong>7</strong>, porque las fichas forman un ciclo de longitud 7: a la séptima vez cada una ha vuelto a su casilla. Así que otra forma de deshacer un movimiento es repetirlo 6 veces más. Funciona, pero 5 es mejor.</p>
+
+<h2>Qué significa para un buscador</h2>
+<p>Dibuja cada tablero como un punto y cada movimiento como una flecha. Las flechas tienen <strong>sentido único</strong>: puedes ir de A a B en un paso y necesitar cinco para volver. Eso se llama <strong>grafo dirigido</strong>, y tiene dos consecuencias prácticas:</p>
+<ul>
+<li>«A qué distancia estoy de la meta» y «a qué distancia está la meta de mí» son preguntas distintas.</li>
+<li>Si quieres calcular distancias <em>hasta</em> la meta partiendo de ella, tienes que recorrer las flechas al revés, con los movimientos inversos. Lo necesitarás en la lección 13.</li>
+</ul>
+<p>Por eso el programa construye una tabla con los movimientos inversos. Observa que primero deshace la columna y después la fila:</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/PBD.java#L369-L389">src/PBD.java, líneas 369 a 389</a></figcaption><pre><code>static int[][] tablaMovimientosInversos() {
+    int[][] tabla = new int[Estado.NUM_ACCIONES][NUM_CASILLAS];
+    for (int a = 0; a &lt; Estado.NUM_ACCIONES; a++) {
+        int accion = Estado.ACCIONES[a];
+        int filaAccion = accion &amp; 3;
+        int columnaAccion = (accion &gt;&gt;&gt; 2) &amp; 3;
+        int paso = (accion &amp; 0b10000) != 0 ? 1 : -1;
+        for (int casilla = 0; casilla &lt; NUM_CASILLAS; casilla++) {
+            int f = casilla / LADO;
+            int c = casilla % LADO;
+            if (c == columnaAccion) {
+                f = (f - paso) &amp; (LADO - 1);
+            }
+            if (f == filaAccion) {
+                c = (c - paso) &amp; (LADO - 1);
+            }
+            tabla[a][casilla] = f * LADO + c;
+        }
+    }
+    return tabla;
+}</code></pre></figure>
+
+<div class="idea"><p><strong>El botón «Volver atrás» de esta web hace trampa.</strong> Borra tu último movimiento del historial, pero no es una acción del juego.</p></div>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>Un tablero se ha mezclado con 4 movimientos normales. ¿Está a 4 movimientos de resolverse?</legend>
+  <label data-porque="Cada movimiento no se puede deshacer con uno solo."><input type="radio"> <span>Sí, basta con deshacerlos</span></label>
+  <label data-porque="En una prueba con 6 tableros mezclados así, la solución más corta medía 7,5 movimientos de media."><input type="radio"> <span>No tiene por qué: puede hacer falta más</span></label>
+  <label data-porque="5 por movimiento es un máximo, no lo que cuesta siempre."><input type="radio"> <span>No, siempre está a 20</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>Quieres fabricar tableros que se resuelvan en 4 movimientos como mucho. ¿Cómo los mezclas?</legend>
+  <label data-porque="Así sales de la meta hacia delante, y el camino de vuelta es otro."><input type="radio"> <span>Con 4 movimientos cualesquiera</span></label>
+  <label data-porque="Entonces los movimientos normales, en orden contrario, te devuelven a la meta."><input type="radio"> <span>Con 4 movimientos inversos desde la meta</span></label>
+  <label data-porque="Ese tablero está a 5."><input type="radio"> <span>Con 1 movimiento</span></label>
+</fieldset>
+</main>
+</body>
+</html>

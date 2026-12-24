@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un tablero en 64 bits · Loopover</title>
+<meta name="description" content="Cómo se guarda un tablero entero en un solo número y se mueve con máscaras.">
+<meta property="og:title" content="Un tablero en 64 bits · Loopover">
+<meta property="og:description" content="Cómo se guarda un tablero entero en un solo número y se mueve con máscaras.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/estilo.css">
+<script type="module" src="js/lecciones/12.js"></script>
+</head>
+<body>
+<main class="lectura">
+<h1>Un tablero en 64 bits</h1>
+<p class="entrada">El programa mira millones de tableros. Cada uno cabe en un solo número, y moverlo son unas pocas operaciones.</p>
+
+<h2>La cuenta que lo hace posible</h2>
+<p>Una ficha va de 0 a 15. Para escribir 16 valores distintos bastan <strong>4 bits</strong>, porque 2⁴ = 16. Hay 16 casillas: 16 × 4 = <strong>64 bits</strong>, justo lo que ocupa un <code>long</code> de Java. A un número que guarda así un tablero se le llama <strong>bitboard</strong>.</p>
+<p>Cada grupo de 4 bits se escribe con una cifra <strong>hexadecimal</strong>: del 0 al 9 y luego A = 10, B = 11, C = 12, D = 13, E = 14, F = 15.</p>
+
+<section class="banco ancho">
+<h2>Busca una ficha dentro del número</h2>
+<div class="dos">
+<div id="tablero"></div>
+<div>
+<p class="prueba">Toca una casilla</p>
+<p><code id="hex" style="font-size:1.05rem"></code></p>
+<div id="registro"></div>
+<p style="margin-top:.8rem">Los números pequeños son las casillas. La 0 está <strong>a la derecha</strong>, porque ahí están los bits que menos valen.</p>
+<p class="estado-info" id="leer" aria-live="polite"></p>
+<div class="mandos izq" style="margin-top:1rem"><button class="boton" id="otro">Otro tablero</button></div>
+</div>
+</div>
+</section>
+<p>En Java es la misma cuenta: empujar y tapar.</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Estado.java#L129-L132">src/Estado.java, líneas 129 a 132</a></figcaption><pre><code>public int ficha(int casilla) {
+    comprobarCasilla(casilla);
+    return (int) ((bitboard &gt;&gt;&gt; (casilla * BITS_POR_CASILLA)) &amp; MASCARA_FICHA);
+}</code></pre></figure>
+
+<h2>Mover sin bucles</h2>
+<p>Una <strong>máscara</strong> es un número con unos donde quieres mirar y ceros donde no. Con <code>&amp;</code> te quedas solo con lo que hay bajo los unos. Girar una línea son cuatro pasos:</p>
+<section class="banco ancho">
+<div class="mandos izq">
+<div class="selector" role="radiogroup" aria-label="Qué girar"><label><input type="radio" name="que" value="fila" checked><span>Fila</span></label><label><input type="radio" name="que" value="columna"><span>Columna</span></label></div>
+<label class="mandos">número <select id="linea"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
+<div class="selector" role="radiogroup" aria-label="Sentido"><label><input type="radio" name="sentido" value="+" checked><span>+</span></label><label><input type="radio" name="sentido" value="-"><span>−</span></label></div>
+</div>
+<div class="pasos-bits" id="pasos"></div>
+</section>
+<p>En una fila las fichas vecinas están a 4 bits. En una columna, a 16, porque hay que saltar una fila entera. Por eso cambian los desplazamientos y la idea es la misma.</p>
+<p class="idea">«Derecha» en el tablero es <code>&lt;&lt;</code>, que en el número va hacia la <strong>izquierda</strong>. No es un error: la casilla 0 está en el extremo derecho del número.</p>
+<figure class="java"><figcaption><a href="https://github.com/ferpotenUCLM/loopover/blob/main/src/Estado.java#L310-L323">src/Estado.java, líneas 310 a 323</a></figcaption><pre><code>private static long desplazarFila(long bitboard, int fila, boolean positivo) {
+    long mascaraFila = MASCARA_FILA_TABLERO &lt;&lt; (fila * BITS_POR_FILA_TABLERO);
+    long mascaraRetorno = MASCARA_FICHA &lt;&lt; (fila * BITS_POR_FILA_TABLERO);
+    long extraida = bitboard &amp; mascaraFila;
+
+    long rotada;
+    if (positivo) {
+        rotada = ((extraida &lt;&lt; 4) &amp; mascaraFila) | ((extraida &gt;&gt;&gt; 12) &amp; mascaraRetorno);
+    } else {
+        long mascaraTope = mascaraRetorno &lt;&lt; 12;
+        rotada = ((extraida &gt;&gt;&gt; 4) &amp; mascaraFila) | ((extraida &lt;&lt; 12) &amp; mascaraTope);
+    }
+    return (bitboard &amp; ~mascaraFila) | rotada;
+}</code></pre></figure>
+
+<h2>Tres errores que cuestan una tarde</h2>
+<div class="desplaza"><table>
+<thead><tr><th>Escribes</th><th>Qué pasa</th><th>Lo correcto</th></tr></thead>
+<tbody>
+<tr><td><code>15 &lt;&lt; 40</code></td><td>Con <code>int</code> el desplazamiento se hace módulo 32: sale 15 &lt;&lt; 8</td><td><code>15L &lt;&lt; 40</code></td></tr>
+<tr><td><code>b &gt;&gt; 48</code></td><td>Si el bit más alto es 1, rellena con unos y aparecen fichas falsas</td><td><code>b &gt;&gt;&gt; 48</code></td></tr>
+<tr><td><code>resultado |= fichas[i] &lt;&lt; (4 * i)</code></td><td>Desborda a partir de la casilla 8</td><td><code>resultado |= ((long) fichas[i]) &lt;&lt; (4 * i)</code></td></tr>
+</tbody></table></div>
+<p>El segundo es especialmente traicionero: el tablero resuelto empieza por F, o sea, con el bit más alto a 1. Falla justo en la meta.</p>
+
+<h2>Qué se gana</h2>
+<ul>
+<li><strong>Comparar</strong> dos tableros es comparar dos números. <code>esResuelto()</code> es un <code>==</code>.</li>
+<li><strong>Guardar</strong> un tablero cuesta 8 bytes. Un <code>int[16]</code> son 64 bytes de datos, más la cabecera del array.</li>
+<li><strong>Buscarlo</strong> en la tabla de visitados es directo, porque la clave ya es un número.</li>
+</ul>
+
+<h2>Compruébalo</h2>
+<fieldset class="pregunta" data-ok="1"><legend>¿Cuántos bits hay que empujar para leer la casilla 9?</legend>
+  <label data-porque="Eso sería si cada casilla ocupara un bit."><input type="radio"> <span>9</span></label>
+  <label data-porque="9 × 4 = 36."><input type="radio"> <span>36</span></label>
+  <label data-porque="Se saldría de los 64."><input type="radio"> <span>72</span></label>
+</fieldset>
+<fieldset class="pregunta" data-ok="1"><legend>¿Por qué se usa <code>&gt;&gt;&gt;</code> y no <code>&gt;&gt;</code>?</legend>
+  <label data-porque="Cuestan lo mismo."><input type="radio"> <span>Porque es más rápido</span></label>
+  <label data-porque="Para Java, un &lt;code&gt;long&lt;/code&gt; con el bit más alto a 1 es negativo, y &lt;code&gt;&amp;gt;&amp;gt;&lt;/code&gt; copia ese 1."><input type="radio"> <span>Porque rellena con ceros aunque el número sea negativo</span></label>
+  <label data-porque="Desplaza los bits que le digas."><input type="radio"> <span>Porque desplaza de cuatro en cuatro</span></label>
+</fieldset>
+</main>
+</body>
+</html>
