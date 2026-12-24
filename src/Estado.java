@@ -1,3 +1,4 @@
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -69,8 +70,7 @@ public final class Estado {
 
     /** Construye el estado directamente desde el bitboard (ya validado). */
     public Estado(long bitboard) {
-        // TODO: almacenar bitboard
-        throw new UnsupportedOperationException("TODO: Tarea 1 - Constructor Estado(long)");
+        this.bitboard = bitboard;
     }
 
     /**
@@ -79,18 +79,38 @@ public final class Estado {
      * Ejemplo: "00010203040506070809101112131415" es el estado resuelto.
      */
     public Estado(String representacion) {
-        // TODO: validar longitud, parsear 16 pares de digitos, llamar a construirBitboard
-        throw new UnsupportedOperationException("TODO: Tarea 1 - Constructor Estado(String)");
+        if (representacion == null || representacion.length() != NUM_CASILLAS * 2) {
+            throw new IllegalArgumentException(
+                    "La representacion debe tener " + (NUM_CASILLAS * 2)
+                            + " digitos: " + representacion);
+        }
+        int[] fichas = new int[NUM_CASILLAS];
+        for (int i = 0; i < NUM_CASILLAS; i++) {
+            char c1 = representacion.charAt(i * 2);
+            char c2 = representacion.charAt(i * 2 + 1);
+            if (!esDigito(c1) || !esDigito(c2)) {
+                throw new IllegalArgumentException(
+                        "Caracter no numerico en la posicion " + (i * 2)
+                                + ": " + representacion);
+            }
+            fichas[i] = (c1 - '0') * 10 + (c2 - '0');
+        }
+        this.bitboard = construirBitboard(fichas);
     }
+
 
     /**
      * Construye el estado desde un array de 16 fichas donde fichas[i] es la
      * ficha en la casilla i.
      */
     public Estado(int[] fichas) {
-        // TODO: validar longitud, llamar a construirBitboard
-        throw new UnsupportedOperationException("TODO: Tarea 1 - Constructor Estado(int[])");
+        if (fichas == null || fichas.length != NUM_CASILLAS) {
+            throw new IllegalArgumentException(
+                    "El array de fichas debe tener " + NUM_CASILLAS + " elementos.");
+        }
+        this.bitboard = construirBitboard(fichas);
     }
+
 
     // -------------------------------------------------------------------------
     // Consultas — TODO Tarea 1
@@ -98,8 +118,7 @@ public final class Estado {
 
     /** Devuelve el bitboard interno (necesario para la tabla de visitados). */
     public long bitboard() {
-        // TODO: return bitboard
-        throw new UnsupportedOperationException("TODO: Tarea 1 - bitboard()");
+        return bitboard;
     }
 
     /**
@@ -108,20 +127,18 @@ public final class Estado {
      * Operacion: (bitboard >>> (i * BITS_POR_CASILLA)) & MASCARA_FICHA
      */
     public int ficha(int casilla) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Tarea 1 - ficha(int)");
+        comprobarCasilla(casilla);
+        return (int) ((bitboard >>> (casilla * BITS_POR_CASILLA)) & MASCARA_FICHA);
     }
 
     /** Devuelve la ficha en la posicion (fila, columna). */
     public int ficha(int fila, int columna) {
-        // TODO: delegar a ficha(fila * LADO + columna)
-        throw new UnsupportedOperationException("TODO: Tarea 1 - ficha(int,int)");
+        return ficha(fila * LADO + columna);
     }
 
     /** Devuelve true si el bitboard es igual al estado resuelto. */
     public boolean esResuelto() {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Tarea 1 - esResuelto()");
+        return bitboard == BITBOARD_RESUELTO;
     }
 
     // -------------------------------------------------------------------------
@@ -133,8 +150,11 @@ public final class Estado {
      * Cada sucesor tiene: la accion aplicada, el estado resultante y costo 1.0f.
      */
     public List<Sucesor> sucesores() {
-        // TODO: iterar ACCIONES[], crear new Sucesor(accion, aplicar(accion), 1.0f)
-        throw new UnsupportedOperationException("TODO: Tarea 1 - sucesores()");
+        List<Sucesor> resultado = new ArrayList<>(NUM_ACCIONES);
+        for (int accion : ACCIONES) {
+            resultado.add(new Sucesor(accion, aplicar(accion), 1.0f));
+        }
+        return resultado;
     }
 
     // -------------------------------------------------------------------------
@@ -149,8 +169,14 @@ public final class Estado {
      * 4. desplazarColumna(resultado_anterior, columna, positivo)
      */
     public Estado aplicar(int accion) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Tarea 1 - aplicar(int)");
+        validarAccion(accion);
+        int fila = accion & MASCARA_FILA_ACCION;
+        int columna = (accion & MASCARA_COLUMNA_ACCION) >>> 2;
+        boolean positivo = (accion & BIT_SIGNO_ACCION) != 0;
+
+        long trasFila = desplazarFila(bitboard, fila, positivo);
+        long trasColumna = desplazarColumna(trasFila, columna, positivo);
+        return new Estado(trasColumna);
     }
 
     // -------------------------------------------------------------------------
@@ -162,9 +188,13 @@ public final class Estado {
      * Formato: digito_fila + digito_columna + signo.
      */
     public static String accionComoTexto(int accion) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Tarea 1 - accionComoTexto(int)");
+        validarAccion(accion);
+        int fila = accion & MASCARA_FILA_ACCION;
+        int columna = (accion & MASCARA_COLUMNA_ACCION) >>> 2;
+        char signo = (accion & BIT_SIGNO_ACCION) != 0 ? '+' : '-';
+        return "" + fila + columna + signo;
     }
+
 
     /**
      * Parsea una accion en formato texto ("01+", "33-", etc.) y devuelve su codigo.
@@ -172,8 +202,29 @@ public final class Estado {
      *          segundo = digito columna 0-3, tercero = '+' o '-'.
      */
     public static int accionDesde(String representacion) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Tarea 1 - accionDesde(String)");
+        if (representacion == null || representacion.length() != 3) {
+            throw new IllegalArgumentException(
+                    "La accion debe tener 3 caracteres (fila, columna, signo): "
+                            + representacion);
+        }
+        char cFila = representacion.charAt(0);
+        char cColumna = representacion.charAt(1);
+        char cSigno = representacion.charAt(2);
+
+        if (!esDigito(cFila) || (cFila - '0') >= LADO) {
+            throw new IllegalArgumentException("Fila invalida en la accion: " + representacion);
+        }
+        if (!esDigito(cColumna) || (cColumna - '0') >= LADO) {
+            throw new IllegalArgumentException("Columna invalida en la accion: " + representacion);
+        }
+        if (cSigno != '+' && cSigno != '-') {
+            throw new IllegalArgumentException("Signo invalido en la accion: " + representacion);
+        }
+
+        int fila = cFila - '0';
+        int columna = cColumna - '0';
+        int codigoBase = fila | (columna << 2);
+        return (cSigno == '+') ? (codigoBase | BIT_SIGNO_ACCION) : codigoBase;
     }
 
     // -------------------------------------------------------------------------
@@ -182,27 +233,39 @@ public final class Estado {
 
     @Override
     public boolean equals(Object obj) {
-        // TODO: comparar bitboard con instanceof Estado
-        throw new UnsupportedOperationException("TODO: Tarea 1 - equals(Object)");
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof Estado)) {
+            return false;
+        }
+        return bitboard == ((Estado) obj).bitboard;
     }
 
     @Override
     public int hashCode() {
-        // TODO: Long.hashCode(bitboard)
-        throw new UnsupportedOperationException("TODO: Tarea 1 - hashCode()");
+        return Long.hashCode(bitboard);
     }
+
 
     /**
      * Representacion de 32 digitos: cada casilla como dos digitos decimales,
      * empezando por la casilla 0.
      * Ejemplo del estado resuelto: "00010203040506070809101112131415"
      */
+
     @Override
     public String toString() {
-        // TODO: StringBuilder, para cada casilla i → ficha(i) con cero inicial si < 10
-        throw new UnsupportedOperationException("TODO: Tarea 1 - toString()");
+        StringBuilder sb = new StringBuilder(NUM_CASILLAS * 2);
+        for (int i = 0; i < NUM_CASILLAS; i++) {
+            int ficha = ficha(i);
+            if (ficha < 10) {
+                sb.append('0');
+            }
+            sb.append(ficha);
+        }
+        return sb.toString();
     }
-
     // =========================================================================
     // Metodos privados de ayuda — TODO Tarea 1
     // =========================================================================
@@ -213,10 +276,22 @@ public final class Estado {
      * Validar: sin duplicados, cada ficha en [0, NUM_CASILLAS).
      */
     private static long construirBitboard(int[] fichas) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Tarea 1 - construirBitboard(int[])");
+        long resultado = 0L;
+        boolean[] vistas = new boolean[NUM_CASILLAS];
+        for (int i = 0; i < NUM_CASILLAS; i++) {
+            int ficha = fichas[i];
+            if (ficha < 0 || ficha >= NUM_CASILLAS) {
+                throw new IllegalArgumentException(
+                        "Ficha fuera de rango en la casilla " + i + ": " + ficha);
+            }
+            if (vistas[ficha]) {
+                throw new IllegalArgumentException("Ficha repetida: " + ficha);
+            }
+            vistas[ficha] = true;
+            resultado |= ((long) ficha) << (i * BITS_POR_CASILLA);
+        }
+        return resultado;
     }
-
     /**
      * Desplaza la fila indicada del bitboard una posicion a la derecha (positivo=true)
      * o a la izquierda (positivo=false), con retorno circular.
@@ -233,8 +308,18 @@ public final class Estado {
      *   rotada = ((extraida >>> 4) & mascaraFila) | ((extraida << 12) & mascaraTope)
      */
     private static long desplazarFila(long bitboard, int fila, boolean positivo) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Tarea 1 - desplazarFila");
+        long mascaraFila = MASCARA_FILA_TABLERO << (fila * BITS_POR_FILA_TABLERO);
+        long mascaraRetorno = MASCARA_FICHA << (fila * BITS_POR_FILA_TABLERO);
+        long extraida = bitboard & mascaraFila;
+
+        long rotada;
+        if (positivo) {
+            rotada = ((extraida << 4) & mascaraFila) | ((extraida >>> 12) & mascaraRetorno);
+        } else {
+            long mascaraTope = mascaraRetorno << 12;
+            rotada = ((extraida >>> 4) & mascaraFila) | ((extraida << 12) & mascaraTope);
+        }
+        return (bitboard & ~mascaraFila) | rotada;
     }
 
     /**
@@ -253,8 +338,18 @@ public final class Estado {
      *   rotada = ((extraida >>> 16) & mascaraColumna) | ((extraida << 48) & mascaraSuperior)
      */
     private static long desplazarColumna(long bitboard, int columna, boolean positivo) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Tarea 1 - desplazarColumna");
+        long mascaraColumna = MASCARA_COLUMNA_TABLERO << (columna * BITS_POR_CASILLA);
+        long mascaraRetorno = MASCARA_FICHA << (columna * BITS_POR_CASILLA);
+        long extraida = bitboard & mascaraColumna;
+
+        long rotada;
+        if (positivo) {
+            rotada = ((extraida << 16) & mascaraColumna) | ((extraida >>> 48) & mascaraRetorno);
+        } else {
+            long mascaraSuperior = 0xF000000000000000L >>> (12 - columna * 4);
+            rotada = ((extraida >>> 16) & mascaraColumna) | ((extraida << 48) & mascaraSuperior);
+        }
+        return (bitboard & ~mascaraColumna) | rotada;
     }
 
     private static void comprobarCasilla(int casilla) {

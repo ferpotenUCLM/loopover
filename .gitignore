@@ -1,0 +1,60 @@
+# Loopover: en el repositorio solo va el codigo original.
+#
+# Lista blanca: se ignora TODO lo que hay en la raiz y se readmite
+# explicitamente lo que forma parte del proyecto. Asi no se cuela nada
+# nuevo por accidente (materiales del curso, documentos, ficheros de IA...).
+
+/*
+!/.gitignore
+!/README.md
+!/pom.xml
+!/src/
+!/test/
+!/docs/
+!/experimentos/
+
+# --- Documentacion interna de planificacion (SDD): no se sube ---------------
+/doc/
+/.doc/
+
+# --- Ficheros y carpetas de asistentes de IA, en cualquier nivel -------------
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.gemini/
+.cursor/
+.cursorrules
+.windsurfrules
+.aider*
+.copilot/
+.github/copilot-instructions.md
+.codex/
+.continue/
+*.prompt.md
+
+# --- Generados: compilacion y Pattern Databases (se regeneran) ---------------
+target/
+/pbd/
+*.dat
+*.dat.tmp
+*.jar
+*.class
+
+# --- IDE, sistema y temporales -------------------------------------------------
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+nbproject/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak
+*~
